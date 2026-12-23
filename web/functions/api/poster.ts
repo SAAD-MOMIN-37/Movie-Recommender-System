@@ -1,0 +1,38 @@
+// Cloudflare Pages Function: GET /api/poster?id=<tmdb id>
+// The OMDb key lives only in the Pages secret OMDB_API_KEY; it never reaches the browser.
+// Only ids from the bundled catalogue are accepted, so this cannot be used as an open proxy,
+// and every answer is cached at the edge for 30 days.
+import titles from './titles.json'
+
+interface Env { OMDB_API_KEY?: string }
+const TITLES = titles as unknown as Record<string, [string, string]>
+const json = (body: unknown, maxAge = 2592000) =>
+  new Response(JSON.stringify(body), {
+    headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${maxAge}` },
+  })
+
+export const onRequestGet: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
+  const id = new URL(request.url).searchParams.get('id') ?? ''
+  if (!/^\d{1,7}$/.test(id) || !TITLES[id]) return json({ poster: null }, 86400)
+  if (!env.OMDB_API_KEY) return json({ poster: null }, 300)
+
+  const cache = caches.default
+  const key = new Request(`https://poster-cache.internal/${id}`)
+  const hit = await cache.match(key)
+  if (hit) return hit
+
+  const [title, year] = TITLES[id]
+  const q = new URLSearchParams({ t: title, apikey: env.OMDB_API_KEY })
+  if (year) q.set('y', year)
+  let poster: string | null = null
+  try {
+    const r = await fetch(`https://www.omdbapi.com/?${q}`, { cf: { cacheTtl: 2592000 } })
+    const d = (await r.json()) as { Response?: string; Poster?: string }
+    if (d.Response === 'True' && d.Poster && d.Poster.startsWith('https://m.media-amazon.com/')) poster = d.Poster
+  } catch {
+    return json({ poster: null }, 300)
+  }
+  const res = json({ poster })
+  waitUntil(cache.put(key, res.clone()))
+  return res
+}
