@@ -87,6 +87,26 @@ def runs_typescript():
     return (int(major), int(minor)) >= (23, 6)
 
 
+@pytest.mark.skipif(not runs_typescript(), reason="needs Node 23.6 or later to run TypeScript directly")
+def test_edge_limit_matches_the_python_one():
+    calls = [(i * 0.25, "a" if i % 5 else "b") for i in range(200)] + [(500, "a"), (500, "a")]
+    given = {
+        "calls": calls, "perMinute": 60, "settings": [None, "", "30", "0", "lots"],
+        "addresses": ["203.0.113.9", "2001:db8:0:1::5", "2001:0DB8::1:9:9:9:9", "2001:db8:0:2::5", "::1", None],
+    }
+    run = subprocess.run([shutil.which("node"), str(ROOT / "tests" / "limit_check.mjs"), json.dumps(given)], capture_output=True, text=True, check=True)
+    edge = json.loads(run.stdout)
+    now = [0.0]
+    bucket = Bucket(60, clock=lambda: now[0])
+    waits = []
+    for now[0], caller in calls:
+        waits.append(bucket.wait(caller))
+    assert edge["waits"] == pytest.approx(waits, abs=1e-6)
+    assert any(waits) and waits[-1] == 0
+    assert edge["callers"] == ["203.0.113.9", "2001:db8:0:1", "2001:db8:0:1", "2001:db8:0:2", "0:0:0:0", "?"]
+    assert edge["allowances"] == [120, 120, 30, 0, 120] and edge["off"] == 0
+
+
 REQUESTS = [
     "a scary film set in space", "funny 90s movie with Jim Carrey", "like Inception but romantic", "like Alien and Shrek", "crime by tarantino",
     "best french films", "a heist in las vegas", "korean revenge thriller", "anime about a witch", "short animated film, not scary",

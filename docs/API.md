@@ -50,8 +50,16 @@ There are two ways to run it, and they give the same answers:
 
 ## Errors
 
-`{"error": "..."}` with status 400 for a bad request, 404 for an unknown film or path, and 429 (Python only) when a
-caller goes over the limit.
+`{"error": "..."}` with status 400 for a bad request, 404 for an unknown film or path, and 429 when a
+caller goes over the limit. A 429 says how many seconds to wait in `Retry-After`.
+
+## Limits
+
+120 requests a minute per address, on both versions. Set `RATE_LIMIT` to change it.
+
+On Cloudflare the limit is approximate. Each worker counts in its own memory and Cloudflare may run several, so a caller
+can get more than 120 in all. Answers already in Cloudflare's cache do not count. Posters have a separate allowance of
+the same size. It slows a script down; it is not protection against a large attack.
 
 ## Running the Python server
 
