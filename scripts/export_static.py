@@ -2,7 +2,8 @@
 
     python scripts/export_static.py
 
-catalog.json    one record per film
+catalog.json    the film list, one column per field to keep it small; unpack() in web/src/lib/films.ts reads it
+posters.json    each film's poster name on TMDB, in the same order
 overviews.json  plot summaries
 backdrops.json  the wide picture behind a chosen film, by TMDB id
 model.json      the terms, where each kind of clue starts, and the words describe.ts understands
@@ -29,13 +30,27 @@ def dump(obj, path: Path) -> None:
     path.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
 
 
+def pack(rec: Recommender) -> dict:
+    films = rec.films
+    names = sorted(set().union(*rec.all_genres))
+    letter = {g: chr(65 + j) for j, g in enumerate(names)}
+    genres = ["".join(letter[g] for g in [*f.genres, *sorted(rec.all_genres[k] - set(f.genres))]) for k, f in enumerate(films)]
+    return {
+        "genres": names, "i": [f.id for f in films], "t": [f.title for f in films], "y": [int(f.year or 0) for f in films],
+        "g": genres,  # one letter each, the three main ones first
+        "v": [f.rating for f in films], "rt": [None if f.runtime is None else int(f.runtime) for f in films],
+        "n": [f.votes for f in films], "q": [round(f.quality * 1000) for f in films], "l": [f.language for f in films],
+        # Only the series names that are not simply the title in lower case without a leading "the".
+        "s": {k: f.series for k, f in enumerate(films) if f.series != f.title.lower().removeprefix("the ")},
+    }
+
+
 def main() -> None:
     rec = Recommender(ROOT)
     data = ROOT / "web" / "public" / "data"
     data.mkdir(parents=True, exist_ok=True)
-    dump([{"i": f.id, "t": f.title, "y": f.year, "g": f.genres, "ag": sorted(rec.all_genres[k] - set(f.genres)), "v": f.rating,
-           "rt": f.runtime, "n": f.votes, "q": f.quality, "l": f.language, "s": f.series, "p": f.poster} for k, f in enumerate(rec.films)],
-         data / "catalog.json")
+    dump(pack(rec), data / "catalog.json")
+    dump([f.poster for f in rec.films], data / "posters.json")
     dump({str(f.id): f.overview for f in rec.films}, data / "overviews.json")
     dump({str(f.id): f.backdrop for f in rec.films if f.backdrop}, data / "backdrops.json")
     dump({str(f.id): [f.title, f.year, *([f.poster] if f.poster else [])] for f in rec.films}, ROOT / "web" / "functions" / "api" / "titles.json")

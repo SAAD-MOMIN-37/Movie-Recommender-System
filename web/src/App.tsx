@@ -17,7 +17,7 @@ import Describe from './sections/Describe'
 import HowItWorks from './sections/HowItWorks'
 import Questions from './sections/Questions'
 import Record from './sections/Record'
-import { fromHash, loadBackdrops, loadCatalog, loadEngine, loadOverviews, tmdbImage, toHash } from './lib/catalog'
+import { fromHash, loadBackdrops, loadCatalog, loadEngine, loadOverviews, loadPosters, tmdbImage, toHash } from './lib/catalog'
 import { MAX_LIKED, NO_FILTERS, type Engine, type Film, type Filters } from './lib/engine'
 
 const REPO = 'https://github.com/SAAD-MOMIN-37/Movie-Recommender-System'
@@ -50,18 +50,28 @@ export default function App() {
 
   useEffect(() => {
     let read = () => {}
+    // A shared link opens on posters, so they start at once. The home page starts with the shelf, which has none.
+    const early = location.hash.length > 1 ? loadPosters() : null
+    early?.catch(() => {})
     loadCatalog().then(async c => {
       setFilms(c)
+      ;(early ?? loadPosters()).then(p => setFilms(c.map((f, k) => ({ ...f, p: p[k] })))).catch(() => { /* the coloured covers stay */ })
       read = () => { const s = fromHash(c, location.hash); setLiked(s.liked); setAsk(s.ask); setFilters(s.filters); setShown(5) }
       read()
       window.addEventListener('popstate', read)
       const e = await loadEngine(c)
       setEngine(() => e)
     }).catch(() => setFailed(true))
-    loadOverviews().then(setOverviews).catch(() => {})
-    loadBackdrops().then(setBackdrops).catch(() => {})
     return () => window.removeEventListener('popstate', read)
   }, [])
+
+  // Plots and wide pictures are large and only a film's own page shows them, so they wait for the picks.
+  const one = liked.length === 1 && engine !== null
+  useEffect(() => {
+    if (!one) return
+    loadBackdrops().then(setBackdrops).catch(() => {})
+    loadOverviews().then(setOverviews).catch(() => {})
+  }, [one])
 
   useEffect(() => { try { localStorage.setItem(SAVED, JSON.stringify(saved)) } catch { /* private window: the list lasts until the tab closes */ } }, [saved])
 

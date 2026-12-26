@@ -1,6 +1,7 @@
 // Cloudflare Pages Function: every /api address except /api/poster, answered at the edge from the site's own data files.
 import { answer, type Source } from '../../src/lib/api'
-import { createEngine, type Film, type ModelInfo } from '../../src/lib/engine'
+import { createEngine, type ModelInfo } from '../../src/lib/engine'
+import { unpack, type Packed } from '../../src/lib/films'
 import { allowance, callerOf, createLimit, refused } from '../../src/lib/limit'
 
 interface Env { ASSETS: Fetcher; RATE_LIMIT?: string }
@@ -16,7 +17,7 @@ async function open(env: Env, origin: string): Promise<Source> {
     return r
   }
   const [films, info, bin] = await Promise.all([
-    get('catalog.json').then(r => r.json<Film[]>()), get('model.json').then(r => r.json<ModelInfo>()), get('model.bin').then(r => r.arrayBuffer()),
+    get('catalog.json').then(r => r.json<Packed>()).then(unpack), get('model.json').then(r => r.json<ModelInfo>()), get('model.bin').then(r => r.arrayBuffer()),
   ])
   return { films, info, engine: createEngine(films, info, bin), overviews: () => get('overviews.json').then(r => r.json<Record<string, string>>()) }
 }

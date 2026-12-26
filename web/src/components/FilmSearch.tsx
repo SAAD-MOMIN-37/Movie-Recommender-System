@@ -52,7 +52,7 @@ export default function FilmSearch({ films, onPick, onAsk, big, label, skip = NO
           {options.map((o, j) => (
             <li id={`${id}-${o}`} key={o} role="option" aria-selected={j === hi} onMouseDown={() => pick(o)} onMouseEnter={() => setHi(j)} className={o === 'ask' ? 'ask' : undefined}>
               {o === 'ask' ? <><Icon name="search" /><span className="hit">Find films that fit “{text}”</span></> : <>
-                {films[o].p ? <img src={tmdbImage(films[o].p, 92)} alt="" width={34} height={51} /> : <span className="blank" />}
+                {films[o].p ? <img src={tmdbImage(films[o].p!, 92)} alt="" width={34} height={51} /> : <span className="blank" />}
                 <span className="hit"><b>{films[o].t}</b><span className="yr">{[films[o].y, films[o].g[0]].filter(Boolean).join(', ')}</span></span>
                 {films[o].v !== null && <span className="yr num">{films[o].v!.toFixed(1)}</span>}</>}
             </li>

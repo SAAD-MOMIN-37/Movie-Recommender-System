@@ -19,7 +19,7 @@ export default function Cover({ film, size, sizes = '(max-width: 620px) 45vw, 21
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     setFound(null); setReady(false); setBroken(false)
-    if (film.p) return
+    if (film.p !== '') return
     // The few films without a TMDB poster are looked up, once the cover is close to the screen.
     let live = true
     const seen = new IntersectionObserver(([e]) => {
@@ -39,7 +39,7 @@ export default function Cover({ film, size, sizes = '(max-width: 620px) 45vw, 21
       <span className="c-title">{film.t}</span>
       <span className="c-year">{film.y}</span>
       {src && !broken && (
-        <img key={src} src={src} srcSet={film.p ? [185, 342, 500].map(w => `${tmdbImage(film.p, w)} ${w}w`).join(', ') : undefined} sizes={film.p ? sizes : undefined}
+        <img key={src} src={src} srcSet={film.p ? [185, 342, 500].map(w => `${tmdbImage(film.p!, w)} ${w}w`).join(', ') : undefined} sizes={film.p ? sizes : undefined}
           alt="" width={342} height={513} decoding="async" loading={first ? 'eager' : 'lazy'} className={ready ? 'in' : ''}
           ref={el => { if (el?.complete && el.naturalWidth) setReady(true) }} onLoad={() => setReady(true)} onError={() => setBroken(true)} />
       )}
