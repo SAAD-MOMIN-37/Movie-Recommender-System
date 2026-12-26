@@ -1,102 +1,212 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Cover from './components/Cover'
 import CircularText from './components/CircularText'
 import FilmSearch from './components/FilmSearch'
-import { loadCatalog, loadOverviews, type Film } from './lib/catalog'
+import FilterBar from './components/FilterBar'
+import PickCard, { CLUES } from './components/PickCard'
+import Reading from './components/Reading'
+import Spines from './components/Spines'
+import Aisles from './sections/Aisles'
+import Api from './sections/Api'
+import Compare from './sections/Compare'
+import Describe from './sections/Describe'
+import HowItWorks from './sections/HowItWorks'
+import Questions from './sections/Questions'
+import Record from './sections/Record'
+import { fromHash, loadCatalog, loadEngine, loadOverviews, toHash } from './lib/catalog'
+import { MAX_LIKED, NO_FILTERS, type Engine, type Film, type Filters } from './lib/engine'
 
 const REPO = 'https://github.com/SAAD-MOMIN-37/Movie-Recommender-System'
-const STARTERS = ['Inception', 'Toy Story', 'The Dark Knight', 'Mean Girls', 'Alien', 'The Notebook']
+const STARTERS = ['Inception', 'Toy Story', 'The Dark Knight', 'Mean Girls', 'Alien', 'The Notebook', 'The Godfather', 'Spirited Away', 'Pulp Fiction', 'Shrek',
+  'The Shining', 'Titanic', 'Gladiator', 'Back to the Future', 'Django Unchained', 'Jurassic Park', 'Amélie',
+  'Saving Private Ryan', 'The Matrix', 'Superbad', 'Whiplash', 'Frozen', 'Se7en', 'Up']
+const MIXES = [['Toy Story', 'Alien'], ['Mean Girls', 'The Godfather'], ['Titanic', 'The Shining']]
+const SECTIONS: [string, string][] = [['describe', 'Describe a film'], ['aisles', 'Browse'], ['compare', 'Compare'], ['how', 'How it works'], ['record', 'Track record'], ['api', 'API'], ['questions', 'Questions']]
+const SAVED = 'staff-picks-saved'
 
 const facts = (f: Film) => [f.y, f.rt ? `${f.rt} min` : '', f.g.join(', ')].filter(Boolean)
+const readSaved = (): number[] => {
+  try { const v = JSON.parse(localStorage.getItem(SAVED) ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'number') : [] } catch { return [] }
+}
+const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
 
 export default function App() {
   const [films, setFilms] = useState<Film[]>([])
+  const [engine, setEngine] = useState<Engine | null>(null)
+  const [failed, setFailed] = useState(false)
   const [overviews, setOverviews] = useState<Record<string, string>>({})
-  const [sel, setSel] = useState<number | null>(null)
-  const [trail, setTrail] = useState<number[]>([])
+  const [liked, setLiked] = useState<number[]>([])
+  const [ask, setAsk] = useState('')
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [shown, setShown] = useState(5)
+  const [saved, setSaved] = useState<number[]>(readSaved)
+  const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    loadCatalog().then(c => {
+    let read = () => {}
+    loadCatalog().then(async c => {
       setFilms(c)
-      const id = Number(new URLSearchParams(location.hash.slice(1)).get('m'))
-      const k = c.findIndex(f => f.i === id)
-      if (k >= 0) { setSel(k); setTrail([k]) }
-    })
+      read = () => { const s = fromHash(c, location.hash); setLiked(s.liked); setAsk(s.ask); setFilters(s.filters); setShown(5) }
+      read()
+      window.addEventListener('popstate', read)
+      const e = await loadEngine(c)
+      setEngine(() => e)
+    }).catch(() => setFailed(true))
     loadOverviews().then(setOverviews).catch(() => {})
+    return () => window.removeEventListener('popstate', read)
   }, [])
 
-  const choose = (k: number, keepTrail = false) => {
-    setSel(k)
-    setTrail(t => (keepTrail ? [...t.filter(x => x !== k), k] : [k]).slice(-6))
-    history.replaceState(null, '', `#m=${films[k].i}`)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  useEffect(() => { try { localStorage.setItem(SAVED, JSON.stringify(saved)) } catch { /* private window: the list lasts until the tab closes */ } }, [saved])
+
+  /** Each result goes into the browser history, so Back returns to the last one. */
+  const go = (next: number[], text = '') => {
+    const kept = next.length && liked.length ? filters : NO_FILTERS
+    setLiked(next); setAsk(text); setShown(5); setFilters(kept)
+    history.pushState(null, '', next.length || text ? toHash(films, next, text, kept) : location.pathname)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
   }
-  const starters = useMemo(() => STARTERS.map(t => films.findIndex(f => f.t === t)).filter(k => k >= 0), [films])
-  const film = sel !== null ? films[sel] : null
+  const like = (next: number[]) => go(next)
+  const describe = (text: string) => go([], text)
+  const narrow = (f: Filters) => { setFilters(f); setShown(5); history.replaceState(null, '', toHash(films, liked, ask, f)) }
+  /** Sections live on the home page, so go there first when a result is open. */
+  const visit = (id: string) => (e: React.MouseEvent) => {
+    e.preventDefault()
+    if (liked.length || ask) go([])
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView()))
+  }
+  const toggleSaved = (id: number) => setSaved(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]))
+
+  const byTitle = useMemo(() => {
+    // Better-known film first when two share a title.
+    const m = new Map<string, number>()
+    films.forEach((f, k) => { const had = m.get(f.t); if (had === undefined || films[had].n < f.n) m.set(f.t, k) })
+    return m
+  }, [films])
+  const starters = STARTERS.map(t => byTitle.get(t)).filter(k => k !== undefined)
+  const savedFilms = useMemo(() => saved.map(id => films.findIndex(f => f.i === id)).filter(k => k >= 0), [saved, films])
+  const said = useMemo(() => (engine && ask ? engine.describe(ask, shown, filters) : null), [engine, ask, shown, filters])
+  const alike = useMemo(() => (engine && liked.length ? engine.recommend(liked, shown, filters) : null), [engine, liked, shown, filters])
+  const result = said ?? alike
+  const home = !liked.length && !ask
+  const film = liked.length ? films[liked[0]] : null
+  const full = liked.length >= MAX_LIKED
 
   return (
     <>
-      <header className={`band ${film ? 'slim' : ''}`}>
+      <header className={`band ${home ? '' : 'slim'}`}>
         <div className="wrap">
           <div className="top">
-            <a className="mark" href="/" onClick={e => { e.preventDefault(); setSel(null); setTrail([]); history.replaceState(null, '', location.pathname) }}>Staff Picks</a>
-            <nav aria-label="Site"><a href="#method">How picks are made</a><a href={REPO} target="_blank" rel="noreferrer">Code on GitHub</a></nav>
+            <a className="mark" href="/" onClick={e => { e.preventDefault(); like([]) }}>Staff Picks</a>
+            <nav aria-label="Site">
+              {savedFilms.length > 0 && <a href="#saved" onClick={e => { e.preventDefault(); document.getElementById('saved')?.scrollIntoView() }}>Saved ({savedFilms.length})</a>}
+              {SECTIONS.slice(1, 4).concat([SECTIONS[5]]).map(([id, name]) => <a key={id} href={`/#${id}`} onClick={visit(id)}>{name}</a>)}
+            </nav>
           </div>
-          {!film && <h1>Name a film you liked. We’ll pull five more off the shelf.</h1>}
-          <FilmSearch films={films} onPick={k => choose(k)} big={!film} />
-          {!film && starters.length > 0 && (
-            <div className="starters"><span>Or start with</span>{starters.map(k => <button key={k} onClick={() => choose(k)}>{films[k].t}</button>)}</div>
+          {home && <h1>Name a film you liked. We’ll pull five more off the shelf.</h1>}
+          <FilmSearch films={films} onPick={k => like([k])} onAsk={describe} big={home} />
+          {home && films.length > 0 && (
+            <div className="starters"><span>Or mix two:</span>{MIXES.map(pair => {
+              const ks = pair.map(t => byTitle.get(t)).filter(k => k !== undefined)
+              return ks.length === 2 && <button key={pair.join()} onClick={() => like(ks)}>{pair.join(' + ')}</button>
+            })}</div>
           )}
+          {failed && <p className="failed" role="alert">The film list did not load. Check your connection and reload the page.</p>}
         </div>
+        {home && <div className="rack"><Spines films={films} shelf={starters} onPick={k => like([k])} /></div>}
       </header>
 
-      {film && sel !== null && (
+      {!home && films.length > 0 && (
         <main className="wrap">
-          {trail.length > 1 && (
-            <nav className="trail" aria-label="Films you have looked at">
-              {trail.map(k => <button key={k} aria-current={k === sel} onClick={() => choose(k, true)}>{films[k].t}</button>)}
-            </nav>
+          {ask ? (
+            <section className="asked">
+              <p className="you">You asked for</p>
+              <h2 ref={heading} tabIndex={-1}>{ask}</h2>
+              {said && said.ask.understood.length > 0 && <Reading ask={said.ask} films={films} />}
+              {said && said.ask.understood.length > 0 && said.ask.ignored.length > 0 && <p className="tip">We couldn’t place {listed(said.ask.ignored.map(x => `“${x}”`))}, so we left {said.ask.ignored.length > 1 ? 'them' : 'it'} out.</p>}
+              {said?.loosened && <p className="tip">Nothing is all of those genres at once, so these come closest.</p>}
+            </section>
+          ) : film && liked.length === 1 ? (
+            <section className="picked">
+              <div className="tape">
+                <Cover film={film} size="large" />
+                <div className="sticker" aria-hidden="true"><CircularText text="STAFF PICK * STAFF PICK * " size={96} fontSize={12} fontWeight={800} color="#14204A" spinDuration={18} onHover="slowDown" /></div>
+              </div>
+              <div className="about">
+                <p className="you">Because you liked</p>
+                <h2 ref={heading} tabIndex={-1}>{film.t}</h2>
+                <ul className="facts">{facts(film).map(x => <li key={x}>{x}</li>)}</ul>
+                {film.v !== null && <p className="rating"><strong>{film.v.toFixed(1)}</strong> out of 10 on TMDB</p>}
+                <p className="plot">{overviews[film.i] ?? ''}</p>
+              </div>
+            </section>
+          ) : (
+            <section className="mixed">
+              <p className="you">Because you liked all of these</p>
+              <h2 ref={heading} tabIndex={-1}>{listed(liked.map(k => films[k].t))}</h2>
+              <ul>{liked.map(k => (
+                <li key={k}><Cover film={films[k]} size="small" />
+                  <button className="link" onClick={() => like(liked.filter(x => x !== k))} aria-label={`Remove ${films[k].t}`}>Remove</button></li>
+              ))}</ul>
+            </section>
           )}
-          <section className="picked" aria-live="polite">
-            <div className="tape">
-              <Cover film={film} size="large" />
-              <div className="sticker" aria-hidden="true"><CircularText text="STAFF PICK * STAFF PICK * " size={96} fontSize={12} fontWeight={800} color="#14204A" spinDuration={18} onHover="slowDown" /></div>
-            </div>
-            <div className="about">
-              <p className="you">Because you liked</p>
-              <h2>{film.t}</h2>
-              <ul className="facts">{facts(film).map(x => <li key={x}>{x}</li>)}</ul>
-              {film.v !== null && <p className="rating"><strong>{film.v.toFixed(1)}</strong> out of 10 on TMDB</p>}
-              <p className="plot">{overviews[film.i] ?? ''}</p>
-            </div>
-          </section>
+          {liked.length > 0 && !full && <div className="add"><FilmSearch films={films} label={`Add ${liked.length === 1 ? 'a second' : 'a third'} film you liked`} skip={liked} onPick={k => like([...liked, k])} /></div>}
 
           <section className="shelf" aria-labelledby="shelf-h">
-            <h3 id="shelf-h">Five films with a similar story, cast and crew</h3>
-            <ol>
-              {film.r.map(([k, s], j) => (
-                <li key={k}>
-                  <button onClick={() => choose(k, true)} aria-label={`${films[k].t}, ${films[k].y}. Show films like this`}>
-                    <span className="rank" aria-hidden="true">{j + 1}</span>
-                    <Cover film={films[k]} size="small" />
-                    <span className="t">{films[k].t}</span>
-                    <span className="m">{[films[k].y, films[k].g[0]].filter(Boolean).join(', ')}</span>
-                    <span className="sim">Similarity {s.toFixed(2)}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <p className="tip">Pick any of these to see what sits next to it.</p>
+            <h3 id="shelf-h">{ask ? 'What we’d hand you' : liked.length > 1 ? 'Films that have something of each' : 'What to watch next'}</h3>
+            <FilterBar films={films} filters={filters} onChange={narrow} />
+            <p className="sr" role="status">{result ? `${result.picks.length} picks shown` : ''}</p>
+            {!result && !failed && <p className="tip">Looking along the shelves…</p>}
+            {result && result.picks.length === 0 && (said && !said.ask.understood.length
+              ? <p className="empty">We couldn’t match any of those words. Try a genre, an actor, a decade or a theme, such as “heist” or “time travel”.</p>
+              : JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
+                ? <p className="empty">Nothing here fits all of those filters. <button className="link" onClick={() => narrow(NO_FILTERS)}>Clear filters</button></p>
+                : <p className="empty">Nothing on the shelves fits all of that. Try leaving something out.</p>)}
+            {result && result.picks.length > 0 && <>
+              <ol>
+                {result.picks.map((p, j) => (
+                  <PickCard key={films[p.k].i} film={films[p.k]} pick={p} rank={j + 1} saved={saved.includes(films[p.k].i)} canMix={liked.length > 0 && !full}
+                    onOpen={() => like([p.k])} onMix={() => like([...liked, p.k])} onSave={() => toggleSaved(films[p.k].i)} />
+                ))}
+              </ol>
+              <div className="under">
+                <ul className="key" aria-label="Colours in the bars">{CLUES.map((c, j) => <li key={c}><i className={`clue-${j}`} />{c}</li>)}</ul>
+                {result.total > shown && shown < 20 && <button className="more" onClick={() => setShown(shown + 5)}>Show five more</button>}
+              </div>
+            </>}
           </section>
         </main>
       )}
 
-      <section className="wrap method" id="method">
-        <h2>How picks are made</h2>
-        <p>Every one of the 4,806 films in the TMDB 5000 dataset is boiled down to a block of words: its plot summary, genres, keywords, top three cast and director. Those words become a 5,000-term TF-IDF vector, which weights terms that are distinctive to a film over ones every film shares.</p>
-        <p>The five picks are the films whose vectors point most nearly the same way as your film’s, measured by cosine similarity, from 0 for nothing in common to 1 for identical. They were worked out ahead of time, so the page needs no server to answer.</p>
-      </section>
-      <footer className="wrap foot">Built by <a href="https://github.com/SAAD-MOMIN-37" target="_blank" rel="noreferrer">Saad Momin</a>. Film data from TMDB, posters from OMDb.</footer>
+      {savedFilms.length > 0 && (
+        <section className="wrap saved" id="saved">
+          <h2>Saved to watch</h2>
+          <p>Kept in this browser only.</p>
+          <ul>{savedFilms.map(k => (
+            <li key={k}><button className="open" onClick={() => like([k])} aria-label={`${films[k].t}. Show films like this`}><Cover film={films[k]} size="small" /></button>
+              <button className="link" onClick={() => toggleSaved(films[k].i)} aria-label={`Remove ${films[k].t} from saved`}>Remove</button></li>
+          ))}</ul>
+        </section>
+      )}
+
+      {home && films.length > 0 && starters.length > 0 && <>
+        <Describe films={films} engine={engine} onAsk={describe} onPick={k => like([k])} />
+        <Aisles films={films} onPick={k => like([k])} />
+        <Compare films={films} engine={engine} start={[byTitle.get('The Dark Knight')!, byTitle.get('The Prestige')!]} onMix={like} />
+        <HowItWorks films={films} engine={engine} examples={['Toy Story', 'The Dark Knight', 'Jurassic Park'].map(t => byTitle.get(t)!)} />
+        <Record films={films} />
+        <Api docs={`${REPO}/blob/main/docs/API.md`} />
+        <Questions />
+      </>}
+
+      <footer className="foot">
+        <div className="wrap">
+          <div><p className="mark">Staff Picks</p><p>{films.length ? films.length.toLocaleString('en') : 'Thousands of'} films, and a reason for every pick.</p></div>
+          <nav aria-label="Sections"><ul>{SECTIONS.map(([id, name]) => <li key={id}><a href={`/#${id}`} onClick={visit(id)}>{name}</a></li>)}</ul></nav>
+          <ul><li><a href={REPO} target="_blank" rel="noreferrer">Code on GitHub</a></li><li><a href={`${REPO}/blob/main/docs/MODEL.md`} target="_blank" rel="noreferrer">Model notes</a></li><li><a href="https://github.com/SAAD-MOMIN-37" target="_blank" rel="noreferrer">Built by Saad Momin</a></li></ul>
+          <p className="fine">Film data from TMDB, posters from OMDb. This product uses TMDB data but is not endorsed or certified by TMDB.</p>
+        </div>
+      </footer>
     </>
   )
 }

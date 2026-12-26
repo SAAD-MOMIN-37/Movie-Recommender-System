@@ -2,7 +2,9 @@
 
 Static React site for the recommender, deployed on Cloudflare Pages.
 
-- `public/data/catalog.json` holds the top five picks for every film, computed once from `similarity.pkl` with the same ranking as `app.py`.
+- `public/data/` holds the films and the model, written by `scripts/export_static.py`.
+- `src/lib/engine.ts` ranks films in the browser, with the same rules as `recommender/model.py`.
+- `functions/api/[[path]].ts` answers the JSON API with that same engine ([reference](../docs/API.md)).
 - `functions/api/poster.ts` fetches posters from OMDb. The key is read from the Pages secret `OMDB_API_KEY` and never reaches the browser; only ids in the catalogue are accepted.
 
 ```bash

@@ -1,40 +1,53 @@
-import { useMemo, useState } from 'react'
-import { search, type Film } from '../lib/catalog'
+import { useId, useMemo, useState } from 'react'
+import { fold, search, type Film } from '../lib/engine'
 
-interface Props { films: Film[]; onPick: (k: number) => void; big?: boolean }
+interface Props {
+  films: Film[]; onPick: (k: number) => void; big?: boolean; label?: string; skip?: number[]
+  /** When given, the box also takes plain descriptions. */
+  onAsk?: (text: string) => void
+}
 
-export default function FilmSearch({ films, onPick, big }: Props) {
+const NONE: number[] = []
+
+export default function FilmSearch({ films, onPick, onAsk, big, label, skip = NONE }: Props) {
+  const id = useId()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(0)
-  const results = useMemo(() => search(films, q), [films, q])
-  const pick = (k: number) => { onPick(k); setQ(''); setOpen(false) }
+  const found = useMemo(() => search(films, q, 8 + skip.length).filter(k => !skip.includes(k)).slice(0, onAsk ? 6 : 8), [films, q, skip, onAsk])
+  const text = q.trim()
+  const asks = !!onAsk && text.length > 2
+  // A real title match goes first. Guesses at a misspelt title come after the description.
+  const titled = found.length > 0 && fold(films[found[0]].t).includes(fold(q))
+  const wordy = text.split(/\s+/).length > 2
+  const options: (number | 'ask')[] = !asks ? found : titled || (found.length > 0 && !wordy) ? [...found, 'ask'] : wordy ? ['ask'] : ['ask', ...found]
+  const pick = (o: number | 'ask') => { if (o === 'ask') onAsk!(text); else onPick(o); setQ(''); setOpen(false) }
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') return setOpen(false)
-    if (!results.length) return
-    if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => (h + 1) % results.length) }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => (h - 1 + results.length) % results.length) }
-    if (e.key === 'Enter') { e.preventDefault(); pick(results[hi]) }
+    if (!options.length) return
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => (h + 1) % options.length) }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => (h - 1 + options.length) % options.length) }
+    if (e.key === 'Enter') { e.preventDefault(); pick(options[Math.min(hi, options.length - 1)]) }
   }
-  const showList = open && q.trim() !== ''
+  const showList = open && text !== ''
   return (
     <div className={`find ${big ? 'big' : ''}`}>
-      <label htmlFor="film-q" className="sr">Search for a film</label>
+      <label htmlFor={id} className="sr">{label ?? 'Search by title, or describe a film'}</label>
       <input
-        id="film-q" value={q} autoComplete="off" spellCheck={false} role="combobox" aria-expanded={showList} aria-controls="film-results"
-        aria-activedescendant={showList && results.length ? `opt-${results[hi]}` : undefined}
-        placeholder={films.length ? `Search ${films.length.toLocaleString()} films` : 'Loading films…'}
+        id={id} value={q} maxLength={200} autoComplete="off" spellCheck={false} role="combobox" aria-expanded={showList} aria-controls={`${id}-list`}
+        aria-activedescendant={showList && options.length ? `${id}-${options[hi]}` : undefined}
+        placeholder={!films.length ? 'Loading films…' : label ?? 'A title, or “funny 90s film with Jim Carrey”'}
         onChange={e => { setQ(e.target.value); setOpen(true); setHi(0) }} onFocus={() => setOpen(true)} onKeyDown={onKey}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
       />
       {showList && (
-        <ul id="film-results" role="listbox" className="results">
-          {results.map((k, j) => (
-            <li id={`opt-${k}`} key={k} role="option" aria-selected={j === hi} onMouseDown={() => pick(k)} onMouseEnter={() => setHi(j)}>
-              <span>{films[k].t}</span><span className="yr">{films[k].y}</span>
+        <ul id={`${id}-list`} role="listbox" className="results">
+          {options.map((o, j) => (
+            <li id={`${id}-${o}`} key={o} role="option" aria-selected={j === hi} onMouseDown={() => pick(o)} onMouseEnter={() => setHi(j)} className={o === 'ask' ? 'ask' : undefined}>
+              {o === 'ask' ? <span>Find films that fit “{text}”</span> : <><span>{films[o].t}</span><span className="yr">{films[o].y}</span></>}
             </li>
           ))}
-          {results.length === 0 && <li className="none" role="option" aria-selected={false}>No film called “{q}” on these shelves. Check the spelling or try another title.</li>}
+          {options.length === 0 && <li className="none" role="option" aria-selected={false}>No film called “{q}” on these shelves. Check the spelling or try another title.</li>}
         </ul>
       )}
     </div>

@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
-    "target": "ES2022", "lib": ["ES2022"], "module": "ESNext", "moduleResolution": "bundler", "strict": true,
-    "resolveJsonModule": true, "noEmit": true, "types": ["@cloudflare/workers-types"]
+    "target": "ES2022", "lib": ["ES2023"], "module": "ESNext", "moduleResolution": "bundler", "strict": true,
+    "resolveJsonModule": true, "noEmit": true, "allowImportingTsExtensions": true, "types": ["@cloudflare/workers-types"]
   },
   "include": ["."]
 }
