@@ -1,0 +1,10 @@
+.git
+.venv
+**/node_modules
+**/dist
+**/__pycache__
+.env*
+*.pkl
+*.ipynb
+docs
+tests
