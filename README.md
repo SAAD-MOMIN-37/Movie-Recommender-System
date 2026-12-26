@@ -25,12 +25,12 @@ there is no account, and the only thing it asks a server for is posters.
 - **Save films to watch.** The list stays in your browser.
 - **Share a result.** The address holds the films and filters.
 
-<img src="docs/images/picks.jpg" alt="Five picks for Toy Story, each with the cast, director and themes it shares and a coloured bar of clues" width="100%">
+<img src="docs/images/picks.jpg" alt="Posters of five picks for Toy Story, each with the cast, director and themes it shares and a coloured bar of clues" width="100%">
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/describe.jpg" alt="Example descriptions beside three matching films"><br><b>Describe a film</b></td>
-<td width="50%" valign="top"><img src="docs/images/compare.jpg" alt="The Dark Knight and The Prestige with the cast and director they share"><br><b>Compare two films</b></td>
+<td width="50%" valign="top"><img src="docs/images/describe.jpg" alt="The search “crime by Tarantino” beside posters of three matching films"><br><b>Describe a film</b></td>
+<td width="50%" valign="top"><img src="docs/images/compare.jpg" alt="Posters of The Dark Knight and The Prestige with the cast and director they share"><br><b>Compare two films</b></td>
 </tr>
 </table>
 
