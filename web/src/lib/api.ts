@@ -28,9 +28,10 @@ export async function answer({ films, info, engine, overviews }: Source, url: UR
     if ((required && !v) || v.length > max) throw new Refused(400, `${name}: Give 1 to ${max} characters`)
     return v
   }
+  const names = (name: string) => (p.get(name) ?? '').split(',').map(x => x.trim()).filter(Boolean)
   const filters = (): Filters => ({
-    genre: p.get('genre') ?? '', from: whole('from', 0, 0, 9999), to: whole('to', 9999, 0, 9999), maxRuntime: whole('max_runtime', 0, 0, 999),
-    minRating: number('min_rating', 0, 0, 10), language: p.get('language') ?? '', skipSeries: ['1', 'true', 'yes', 'on'].includes((p.get('skip_series') ?? '').toLowerCase()),
+    genres: names('genre'), from: whole('from', 0, 0, 9999), to: whole('to', 9999, 0, 9999), maxRuntime: whole('max_runtime', 0, 0, 999),
+    minRating: number('min_rating', 0, 0, 10), languages: names('language'), skipSeries: ['1', 'true', 'yes', 'on'].includes((p.get('skip_series') ?? '').toLowerCase()),
   })
   const limit = (fallback: number) => whole('limit', fallback, 1, 25)
   const position = (id: string | null) => {

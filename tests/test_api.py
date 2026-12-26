@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -38,8 +39,17 @@ def test_errors_are_json(client, path, status):
 
 def test_poster_without_a_key(client, monkeypatch):
     monkeypatch.delenv("OMDB_API_KEY", raising=False)
-    for value in ("19995", "abc", "\u00b2", "9" * 40):
+    for value in ("310706", "abc", "\u00b2", "9" * 40):  # the first is a film without a TMDB poster
         assert client.get("/api/poster", params={"id": value}).json() == {"poster": None}
+
+
+def test_posters_come_from_tmdb(client, rec):
+    named = [f for f in rec.films if f.poster]
+    assert len(named) > 0.99 * len(rec.films)
+    assert all(re.fullmatch(r"[A-Za-z0-9]{20,40}", name) for f in rec.films for name in (f.poster, f.backdrop) if name)
+    assert client.get("/api/poster?id=424").json()["poster"].startswith("https://image.tmdb.org/t/p/w500/")  # Schindler's List
+    site = json.loads((ROOT / "web/public/data/catalog.json").read_text(encoding="utf-8"))
+    assert [f["p"] for f in site] == [f.poster for f in rec.films]
 
 
 def test_caching_and_headers(client):
@@ -140,7 +150,8 @@ def test_edge_api_gives_the_same_answers(client, rec):
     paths += [f"/api/compare?a={ids[k]}&b={ids[(k * 3 + 5) % len(ids)]}" for k in range(0, len(ids), 160)]
     paths += [f"/api/describe?q={quote(q)}" for q in REQUESTS]
     paths += [f"/api/search?q={quote(q)}" for q in ("toy story", "spiderman", "incpetion", "the", "AMÉLIE", "8")]
-    paths += ["/api/films/862", "/api/browse?genre=Comedy", "/api/browse?order=hidden&language=fr&max_runtime=100"]
+    paths += ["/api/films/862", "/api/browse?genre=Comedy", "/api/browse?genre=Horror,%20Western&language=fr,ja&limit=25", "/api/recommend?like=862&genre=Horror,Crime,&limit=25", "/api/describe?q=heist&genre=Comedy,Drama&language=en,fr", "/api/browse?genre=,",
+              "/api/browse?order=hidden&language=fr&max_runtime=100"]
     paths += ["/api/recommend", "/api/recommend?like=1", "/api/recommend?like=862&limit=0", "/api/describe?q=", "/api/films/1", "/api/nothing"]
     out = subprocess.run(["node", str(ROOT / "tests" / "edge_check.mjs")], input=json.dumps(paths), capture_output=True, text=True, encoding="utf-8", check=True)
     for path, theirs in zip(paths, json.loads(out.stdout), strict=True):

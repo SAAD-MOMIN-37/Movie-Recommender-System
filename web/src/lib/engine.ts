@@ -5,18 +5,34 @@ import { createReader, type Ask, type Lexicon } from './describe.ts'
 export interface Film {
   i: number; t: string; y: string; g: string[]; ag: string[]; v: number | null; rt: number | null
   n: number; q: number; l: string; s: string
+  /** Poster name on TMDB, or empty. */
+  p: string
 }
 export interface ModelInfo {
   films: number; entries: number; scale: number; quality: number; required: number
   fields: string[]; weights: number[]; starts: number[]; terms: string[]; lexicon: Lexicon
 }
-export interface Filters { genre: string; from: number; to: number; maxRuntime: number; minRating: number; language: string; skipSeries: boolean }
+/** A film fits if it has any of the genres and any of the languages. An empty list means all. */
+export interface Filters { genres: string[]; from: number; to: number; maxRuntime: number; minRating: number; languages: string[]; skipSeries: boolean }
 export interface Pick { k: number; similarity: number; parts: number[]; shared: string[][] }
+/** The films a request can lead to before any filters, and the series its films belong to. */
+export interface Pool { films: number[]; series: Set<string> }
 export interface Result { picks: Pick[]; total: number }
 export type Engine = ReturnType<typeof createEngine>
 
-export const NO_FILTERS: Filters = { genre: '', from: 0, to: 9999, maxRuntime: 0, minRating: 0, language: '', skipSeries: false }
+export const NO_FILTERS: Filters = { genres: [], from: 0, to: 9999, maxRuntime: 0, minRating: 0, languages: [], skipSeries: false }
 export const MAX_LIKED = 3
+
+/** Does a film fit the filters? `series` holds the series to leave out when skipSeries is on. */
+export function passes(f: Film, w: Filters, series: Set<string>) {
+  const year = Number(f.y) || 0
+  return (!w.genres.length || w.genres.some(g => f.g.includes(g) || f.ag.includes(g)))
+    && ((w.from === 0 && w.to === 9999) || (year >= w.from && year <= w.to))
+    && (!w.maxRuntime || (f.rt !== null && f.rt <= w.maxRuntime))
+    && (!w.minRating || (f.v !== null && f.v >= w.minRating))
+    && (!w.languages.length || w.languages.includes(f.l))
+    && !(w.skipSeries && series.has(f.s))
+}
 
 export function createEngine(films: Film[], info: ModelInfo, bin: ArrayBuffer) {
   const rows = new Uint32Array(bin, 0, info.films + 1)
@@ -51,16 +67,6 @@ export function createEngine(films: Film[], info: ModelInfo, bin: ArrayBuffer) {
     return each[0].map((_, k) => (each.reduce((a, s) => a + s[k], 0) / each.length + Math.min(...each.map(s => s[k]))) / 2)
   }
 
-  const passes = (f: Film, w: Filters, series: Set<string>) => {
-    const year = Number(f.y) || 0
-    return (!w.genre || f.g.includes(w.genre) || f.ag.includes(w.genre))
-      && ((w.from === 0 && w.to === 9999) || (year >= w.from && year <= w.to))
-      && (!w.maxRuntime || (f.rt !== null && f.rt <= w.maxRuntime))
-      && (!w.minRating || (f.v !== null && f.v >= w.minRating))
-      && (!w.language || f.l === w.language)
-      && !(w.skipSeries && series.has(f.s))
-  }
-
   /** What a query and film k have in common, by kind of clue. */
   const explain = (query: Float64Array, k: number) => {
     const common: [number, number][][] = info.fields.map(() => [])
@@ -78,11 +84,14 @@ export function createEngine(films: Film[], info: ModelInfo, bin: ArrayBuffer) {
   }
 
   const boosted = (similarity: Float64Array) => similarity.map((s, k) => s * (1 - info.quality + info.quality * films[k].q))
-  const best = (score: Float64Array, similarity: Float64Array, query: Float64Array, top: number, keep: (k: number) => boolean): Result => {
+  const ranked = (score: Float64Array, keep: (k: number) => boolean) => {
     const rank = score.map(x => Math.floor(x * 1e9 + 0.5)) // so a tie is a tie, whatever order the sums were done in
     const found: number[] = []
     for (let k = 0; k < films.length; k++) if (rank[k] > 0 && keep(k)) found.push(k)
-    found.sort((a, b) => rank[b] - rank[a] || a - b)
+    return found.sort((a, b) => rank[b] - rank[a] || a - b)
+  }
+  const best = (score: Float64Array, similarity: Float64Array, query: Float64Array, top: number, keep: (k: number) => boolean): Result => {
+    const found = ranked(score, keep)
     return { picks: found.slice(0, top).map(k => ({ k, similarity: similarity[k], ...explain(query, k) })), total: found.length }
   }
 
@@ -130,21 +139,36 @@ export function createEngine(films: Film[], info: ModelInfo, bin: ArrayBuffer) {
     return [boosted(similarity), similarity, mean(1)]
   }
 
+  /** Whether film k meets everything a request insists on. */
+  const meets = (a: Ask) => {
+    const limits: Filters = { ...NO_FILTERS, from: a.from, to: a.to, maxRuntime: a.maxRuntime, minRating: a.minRating, languages: a.language ? [a.language] : [] }
+    return (k: number) => {
+      const all = [...films[k].g, ...films[k].ag]
+      return !a.liked.includes(k) && a.genres.every(g => all.includes(g)) && !a.notGenres.some(g => all.includes(g))
+        && passes(films[k], limits, new Set()) && a.people.every(p => p.some(t => has(k, t)))
+    }
+  }
+
   /** Picks for a plain request, how it was read, and whether the genres had to be loosened to find anything. */
   const describe = (text: string, top: number, w: Filters = NO_FILTERS): Result & { ask: Ask; loosened: boolean } => {
     const ask = reader().read(text)
     if (!ask.understood.length) return { ask, picks: [], total: 0, loosened: false }
     const series = new Set(ask.liked.map(k => films[k].s))
-    const limits: Filters = { ...NO_FILTERS, from: ask.from, to: ask.to, maxRuntime: ask.maxRuntime, minRating: ask.minRating, language: ask.language }
-    const find = (a: Ask) => best(...askScores(a), top, k => {
-      const all = [...films[k].g, ...films[k].ag]
-      return !a.liked.includes(k) && a.genres.every(g => all.includes(g)) && !a.notGenres.some(g => all.includes(g))
-        && passes(films[k], limits, new Set()) && passes(films[k], w, series) && a.people.every(p => p.some(t => has(k, t)))
-    })
+    const find = (a: Ask) => { const ok = meets(a); return best(...askScores(a), top, k => ok(k) && passes(films[k], w, series)) }
     const found = find(ask)
     if (found.picks.length || !ask.genres.length) return { ask, ...found, loosened: false }
     const loose = find({ ...ask, genres: [] })
     return { ask, ...loose, loosened: loose.picks.length > 0 }
+  }
+
+  /** Every film the same request could lead to with no filters on, for counting what each filter would leave. */
+  const pool = (liked: number[], text = ''): Pool => {
+    if (!text) return { films: ranked(boosted(toLiked(liked)), k => !liked.includes(k)), series: new Set(liked.map(k => films[k].s)) }
+    const ask = reader().read(text)
+    if (!ask.understood.length) return { films: [], series: new Set() }
+    const all = (a: Ask) => ranked(askScores(a)[0], meets(a))
+    const strict = all(ask)
+    return { films: strict.length || !ask.genres.length ? strict : all({ ...ask, genres: [] }), series: new Set(ask.liked.map(k => films[k].s)) }
   }
 
   /** How close two films are, and what they share. */
@@ -166,18 +190,13 @@ export function createEngine(films: Film[], info: ModelInfo, bin: ArrayBuffer) {
     return mine.sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, top).map(([, t]) => info.terms[t])
   })
 
-  return { recommend, describe, compare, placeOf, clues }
+  return { recommend, describe, pool, compare, placeOf, clues }
 }
 
 /** Films that fit the filters: the best rated, or well rated ones that few people have rated ("hidden"). */
 export function browse(films: Film[], w: Filters, top: number, order: 'best' | 'hidden' = 'best'): number[] {
-  const fits = films.map((_, k) => k).filter(k => {
-    const f = films[k]
-    const year = Number(f.y) || 0
-    return (!w.genre || f.g.includes(w.genre) || f.ag.includes(w.genre)) && ((w.from === 0 && w.to === 9999) || (year >= w.from && year <= w.to))
-      && (!w.maxRuntime || (f.rt !== null && f.rt <= w.maxRuntime)) && (!w.minRating || (f.v !== null && f.v >= w.minRating)) && (!w.language || f.l === w.language)
-      && (order === 'best' || (f.n >= 30 && f.n <= 300 && (f.v ?? 0) >= 7))
-  })
+  const none = new Set<string>()
+  const fits = films.map((_, k) => k).filter(k => passes(films[k], w, none) && (order === 'best' || (films[k].n >= 30 && films[k].n <= 300 && (films[k].v ?? 0) >= 7)))
   const score = (k: number) => (order === 'best' ? films[k].q : films[k].v!)
   return fits.sort((a, b) => score(b) - score(a) || films[b].n - films[a].n || a - b).slice(0, top)
 }

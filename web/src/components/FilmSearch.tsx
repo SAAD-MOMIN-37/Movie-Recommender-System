@@ -1,4 +1,6 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
+import Icon from './Icon'
+import { tmdbImage } from '../lib/catalog'
 import { fold, search, type Film } from '../lib/engine'
 
 interface Props {
@@ -14,6 +16,7 @@ export default function FilmSearch({ films, onPick, onAsk, big, label, skip = NO
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(0)
+  const box = useRef<HTMLInputElement>(null)
   const found = useMemo(() => search(films, q, 8 + skip.length).filter(k => !skip.includes(k)).slice(0, onAsk ? 6 : 8), [films, q, skip, onAsk])
   const text = q.trim()
   const asks = !!onAsk && text.length > 2
@@ -33,18 +36,25 @@ export default function FilmSearch({ films, onPick, onAsk, big, label, skip = NO
   return (
     <div className={`find ${big ? 'big' : ''}`}>
       <label htmlFor={id} className="sr">{label ?? 'Search by title, or describe a film'}</label>
+      <div className="search-box">
+      <span className="glass"><Icon name="search" /></span>
       <input
-        id={id} value={q} maxLength={200} autoComplete="off" spellCheck={false} role="combobox" aria-expanded={showList} aria-controls={`${id}-list`}
+        ref={box} id={id} value={q} maxLength={200} autoComplete="off" spellCheck={false} role="combobox" aria-expanded={showList} aria-controls={`${id}-list`}
         aria-activedescendant={showList && options.length ? `${id}-${options[hi]}` : undefined}
         placeholder={!films.length ? 'Loading films…' : label ?? 'A title, or “funny 90s film with Jim Carrey”'}
         onChange={e => { setQ(e.target.value); setOpen(true); setHi(0) }} onFocus={() => setOpen(true)} onKeyDown={onKey}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
       />
+      {q && <button type="button" className="wipe" aria-label="Clear the search" onMouseDown={e => e.preventDefault()} onClick={() => { setQ(''); setHi(0); box.current?.focus() }}><Icon name="close" /></button>}
+      </div>
       {showList && (
         <ul id={`${id}-list`} role="listbox" className="results">
           {options.map((o, j) => (
             <li id={`${id}-${o}`} key={o} role="option" aria-selected={j === hi} onMouseDown={() => pick(o)} onMouseEnter={() => setHi(j)} className={o === 'ask' ? 'ask' : undefined}>
-              {o === 'ask' ? <span>Find films that fit “{text}”</span> : <><span>{films[o].t}</span><span className="yr">{films[o].y}</span></>}
+              {o === 'ask' ? <><Icon name="search" /><span className="hit">Find films that fit “{text}”</span></> : <>
+                {films[o].p ? <img src={tmdbImage(films[o].p, 92)} alt="" width={34} height={51} /> : <span className="blank" />}
+                <span className="hit"><b>{films[o].t}</b><span className="yr">{[films[o].y, films[o].g[0]].filter(Boolean).join(', ')}</span></span>
+                {films[o].v !== null && <span className="yr num">{films[o].v!.toFixed(1)}</span>}</>}
             </li>
           ))}
           {options.length === 0 && <li className="none" role="option" aria-selected={false}>No film called “{q}” on these shelves. Check the spelling or try another title.</li>}

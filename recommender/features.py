@@ -43,6 +43,14 @@ def load_films(data_dir: Path) -> pd.DataFrame:
     return out
 
 
+def load_pictures(data_dir: Path) -> dict[int, tuple[str, str]]:
+    """TMDB's poster and backdrop names by film id, from scripts/fetch_posters.py. Empty when the file is not there."""
+    path = data_dir / "tmdb_posters.csv"
+    if not path.exists():
+        return {}
+    return {int(r.id): (r.poster, r.backdrop) for r in pd.read_csv(path, keep_default_na=False).itertuples()}
+
+
 def vectors(films: pd.DataFrame) -> dict[str, tuple[csr_matrix, list[str]]]:
     """Unit-length TF-IDF vectors per field with their terms, so a dot product is a cosine similarity."""
     story = TfidfVectorizer(stop_words="english", sublinear_tf=True, min_df=2, max_df=0.2, ngram_range=(1, 2), token_pattern=r"\b[a-z0-9][a-z0-9']+")

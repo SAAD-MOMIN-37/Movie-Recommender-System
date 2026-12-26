@@ -11,7 +11,7 @@ WORKDIR /app
 ENV PYTHONUNBUFFERED=1 HOST=0.0.0.0 PORT=8000
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py tmdb_5000_movies.csv tmdb_5000_credits.csv ./
+COPY app.py tmdb_5000_movies.csv tmdb_5000_credits.csv tmdb_posters.csv ./
 COPY recommender/ recommender/
 COPY --from=web /web/dist web/dist
 RUN useradd --create-home staff

@@ -26,11 +26,11 @@ There are two ways to run it, and they give the same answers:
 
 | Parameter | Meaning |
 |---|---|
-| `genre` | such as `Comedy` |
+| `genre` | such as `Comedy`, or `Comedy,Horror` for films with either |
 | `from`, `to` | release years |
 | `max_runtime` | minutes |
 | `min_rating` | TMDB rating, 0 to 10 |
-| `language` | original language code, such as `fr` |
+| `language` | original language code, such as `fr`, or `fr,ja` for either |
 | `skip_series=1` | leave out films from the same series (not used by `browse`) |
 | `limit` | 1 to 25 |
 
@@ -58,8 +58,8 @@ caller goes over the limit. A 429 says how many seconds to wait in `Retry-After`
 120 requests a minute per address, on both versions. Set `RATE_LIMIT` to change it.
 
 On Cloudflare the limit is approximate. Each worker counts in its own memory and Cloudflare may run several, so a caller
-can get more than 120 in all. Answers already in Cloudflare's cache do not count. Posters have a separate allowance of
-the same size. It slows a script down; it is not protection against a large attack.
+can get more than 120 in all. Answers already in Cloudflare's cache do not count. Posters looked up on OMDb have a
+separate allowance of the same size. It slows a script down; it is not protection against a large attack.
 
 ## Running the Python server
 
@@ -67,7 +67,7 @@ the same size. It slows a script down; it is not protection against a large atta
 |---|---|---|
 | `PORT`, `HOST` | `5000`, `127.0.0.1` | |
 | `RATE_LIMIT` | `120` | requests a minute per address; `0` turns it off |
-| `OMDB_API_KEY` | none | for posters |
+| `OMDB_API_KEY` | none | for the few films TMDB has no poster for |
 
 Answers carry an `ETag` that changes with the model, and may be cached for an hour. Logs hold the path, status and time
 of each request, never the search text. The limit is kept in memory, so each server process counts separately.

@@ -15,7 +15,7 @@ import numpy as np
 from scipy.sparse import csr_matrix, hstack
 
 from .describe import Ask, Reader
-from .features import FIELDS, load_films, series_key, vectors
+from .features import FIELDS, load_films, load_pictures, series_key, vectors
 
 TOP_K = 5
 MAX_LIKED = 3
@@ -43,16 +43,19 @@ class Film:
     quality: float
     language: str
     series: str
+    poster: str = ""  # picture names on TMDB, or empty
+    backdrop: str = ""
 
 
 @dataclass(frozen=True)
 class Filters:
-    genre: str = ""
+    """A film fits if it has any of the genres and any of the languages. Empty means all."""
+    genres: tuple[str, ...] = ()
     year_from: int = 0
     year_to: int = 9999
     max_runtime: int = 0
     min_rating: float = 0
-    language: str = ""
+    languages: tuple[str, ...] = ()
     skip_series: bool = False
 
 
@@ -81,9 +84,10 @@ class Recommender:
         # A rating from a handful of votes is pulled towards the average film (6.1).
         steady = (df.votes * df.vote_average + 150 * 6.1) / (df.votes + 150)
         quality = ((steady - 5) / 3).clip(0, 1).round(3)
+        pictures = load_pictures(data_dir)
         self.films = [
             Film(int(r.id), r.title, r.year, r.genres[:3], round(r.vote_average, 1) if r.votes >= 20 else None, r.runtime,
-                 r.overview, int(r.votes), float(q), r.language, series_key(r.title))
+                 r.overview, int(r.votes), float(q), r.language, series_key(r.title), *pictures.get(int(r.id), ("", "")))
             for r, q in zip(df.itertuples(), quality)
         ]
         self.all_genres = [set(g) for g in df.genres]
@@ -129,11 +133,11 @@ class Recommender:
         film = self.films[k]
         year = int(film.year or 0)
         return (
-            (not f.genre or f.genre in self.all_genres[k])
+            (not f.genres or not self.all_genres[k].isdisjoint(f.genres))
             and ((f.year_from == 0 and f.year_to == 9999) or f.year_from <= year <= f.year_to)
             and (not f.max_runtime or (film.runtime is not None and film.runtime <= f.max_runtime))
             and (not f.min_rating or (film.rating is not None and film.rating >= f.min_rating))
-            and (not f.language or film.language == f.language)
+            and (not f.languages or film.language in f.languages)
             and not (f.skip_series and film.series in liked_series)
         )
 
@@ -180,7 +184,7 @@ class Recommender:
             row = self.matrix.indices[self.matrix.indptr[j]:self.matrix.indptr[j + 1]]
             return (
                 j not in liked and has.issuperset(a.genres) and not has.intersection(a.not_genres)
-                and self._passes(j, Filters("", a.year_from, a.year_to, a.max_runtime, a.min_rating, a.language), set())
+                and self._passes(j, Filters((), a.year_from, a.year_to, a.max_runtime, a.min_rating, (a.language,) if a.language else ()), set())
                 and self._passes(j, filters, series)
                 and all(any(t in row for t in person) for person in a.people)
             )

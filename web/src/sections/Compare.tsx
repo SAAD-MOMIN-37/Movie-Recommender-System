@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Cover from '../components/Cover'
 import FilmSearch from '../components/FilmSearch'
+import Score from '../components/Score'
 import { CLUES } from '../components/PickCard'
 import type { Engine, Film } from '../lib/engine'
 
@@ -16,7 +17,7 @@ export default function Compare({ films, engine, start, onMix }: Props) {
   const same = a === b
   const link = useMemo(() => (engine && !same ? { ...engine.compare(a, b), place: engine.placeOf(a, b) } : null), [engine, a, b, same])
   const side = (k: number, set: (k: number) => void, label: string) => (
-    <div className="side"><Cover film={films[k]} size="small" /><p><strong>{films[k].t}</strong> {films[k].y}</p><FilmSearch films={films} label={label} onPick={set} /></div>
+    <div className="side"><Cover film={films[k]} size="small" /><p><strong>{films[k].t}</strong> {films[k].y}</p><Score film={films[k]} votes={false} /><FilmSearch films={films} label={label} onPick={set} /></div>
   )
   return (
     <section className="sec counter" id="compare">

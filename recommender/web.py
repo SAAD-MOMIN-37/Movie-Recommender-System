@@ -25,16 +25,20 @@ NOT_FOUND = {404: {"model": schemas.Error}}
 Limit = Annotated[int, Query(ge=1, le=25, description="How many films to return")]
 
 
+def names(text: str) -> tuple[str, ...]:
+    return tuple(x.strip() for x in text.split(",") if x.strip())
+
+
 def filters(
-    genre: Annotated[str, Query(description="Such as Comedy")] = "",
+    genre: Annotated[str, Query(description="Such as Comedy. Several, split by commas, mean any of them")] = "",
     year_from: Annotated[int, Query(alias="from", ge=0, le=9999, description="First release year")] = 0,
     year_to: Annotated[int, Query(alias="to", ge=0, le=9999, description="Last release year")] = 9999,
     max_runtime: Annotated[int, Query(ge=0, le=999, description="Longest running time in minutes")] = 0,
     min_rating: Annotated[float, Query(ge=0, le=10, description="Lowest TMDB rating")] = 0,
-    language: Annotated[str, Query(description="Original language code, such as fr")] = "",
+    language: Annotated[str, Query(description="Original language code, such as fr. Several, split by commas, mean any of them")] = "",
     skip_series: Annotated[bool, Query(description="Leave out films from the same series")] = False,
 ) -> Filters:
-    return Filters(genre, year_from, year_to, max_runtime, min_rating, language, skip_series)
+    return Filters(names(genre), year_from, year_to, max_runtime, min_rating, names(language), skip_series)
 
 
 Narrow = Annotated[Filters, Depends(filters)]
@@ -114,7 +118,7 @@ def create_app(recommender: Recommender | None = None, rate_limit: int | None = 
     @app.get("/api/poster", response_model=schemas.Poster, tags=["Films"], summary="Poster address, or null")
     def poster(id: str = ""):
         k = rec.index_of.get(int(id)) if id.isascii() and id.isdigit() and len(id) < 10 else None
-        return {"poster": None if k is None else poster_url(rec.films[k].title, rec.films[k].year)}
+        return {"poster": None if k is None else poster_url(rec.films[k].title, rec.films[k].year, rec.films[k].poster)}
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, err: RequestValidationError):

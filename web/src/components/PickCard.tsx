@@ -1,4 +1,7 @@
 import Cover from './Cover'
+import Icon from './Icon'
+import SaveButton from './SaveButton'
+import Score from './Score'
 import type { Film, Pick } from '../lib/engine'
 
 export const CLUES = ['Story', 'Themes', 'Genre', 'Cast', 'Director']
@@ -24,20 +27,18 @@ interface Props {
 export default function PickCard({ film, pick, rank, saved, canMix, onOpen, onMix, onSave }: Props) {
   const split = pick.parts.map((p, j) => [CLUES[j], Math.round(p * 100)] as const).filter(([, p]) => p > 0)
   return (
-    <li className="pick">
-      <button className="open" onClick={onOpen} aria-label={`${film.t}, ${film.y}. Show films like this`}>
-        <span className="rank" aria-hidden="true">{rank}</span>
-        <Cover film={film} size="small" />
-        <span className="t">{film.t}</span>
-        <span className="m">{[film.y, film.rt ? `${film.rt} min` : '', film.v !== null ? `${film.v.toFixed(1)}/10` : ''].filter(Boolean).join(', ')}</span>
-      </button>
-      <ul className="why">{reasons(pick).map(r => <li key={r}>{r}</li>)}</ul>
-      <div className="split" role="img" aria-label={`Matched on ${split.map(([n, p]) => `${n.toLowerCase()} ${p}%`).join(', ')}`} title={split.map(([n, p]) => `${n} ${p}%`).join(', ')}>
-        {pick.parts.map((p, j) => p > 0 && <i key={j} className={`clue-${j}`} style={{ flexGrow: p }} />)}
-      </div>
-      <div className="acts">
-        {canMix && <button className="link" onClick={onMix} aria-label={`Add ${film.t} to the films you liked`}>Liked it too</button>}
-        <button className="link" onClick={onSave} aria-pressed={saved} aria-label={`${saved ? 'Remove' : 'Save'} ${film.t}`}>{saved ? 'Saved' : 'Save'}</button>
+    <li className="case pick">
+      <button className="open" onClick={onOpen} aria-label={`${film.t}, ${film.y}. Show films like this`}><Cover film={film} size="small" first={rank <= 5} /></button>
+      <span className="rank" aria-hidden="true">{rank}</span>
+      <div className="label">
+        <p className="t">{film.t}</p>
+        <p className="m">{[film.y, film.rt ? `${film.rt} min` : ''].filter(Boolean).join(', ')}</p>
+        <div className="row"><Score film={film} /><SaveButton title={film.t} saved={saved} onSave={onSave} /></div>
+        <ul className="why">{reasons(pick).map(r => <li key={r}>{r}</li>)}</ul>
+        {canMix && <button className="mix" onClick={onMix} aria-label={`Add ${film.t} to the films you liked`}><Icon name="add" />Liked it too</button>}
+        <div className="split" role="img" aria-label={`Matched on ${split.map(([n, p]) => `${n.toLowerCase()} ${p}%`).join(', ')}`} title={split.map(([n, p]) => `${n} ${p}%`).join(', ')}>
+          {pick.parts.map((p, j) => p > 0 && <i key={j} className={`clue-${j}`} style={{ flexGrow: p }} />)}
+        </div>
       </div>
     </li>
   )

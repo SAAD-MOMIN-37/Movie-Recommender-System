@@ -4,6 +4,7 @@
 
 catalog.json    one record per film
 overviews.json  plot summaries
+backdrops.json  the wide picture behind a chosen film, by TMDB id
 model.json      the terms, where each kind of clue starts, and the words describe.ts understands
 model.bin       the sparse film matrix: uint32 row starts, uint16 term numbers, uint16 values
 """
@@ -33,10 +34,11 @@ def main() -> None:
     data = ROOT / "web" / "public" / "data"
     data.mkdir(parents=True, exist_ok=True)
     dump([{"i": f.id, "t": f.title, "y": f.year, "g": f.genres, "ag": sorted(rec.all_genres[k] - set(f.genres)), "v": f.rating,
-           "rt": f.runtime, "n": f.votes, "q": f.quality, "l": f.language, "s": f.series} for k, f in enumerate(rec.films)],
+           "rt": f.runtime, "n": f.votes, "q": f.quality, "l": f.language, "s": f.series, "p": f.poster} for k, f in enumerate(rec.films)],
          data / "catalog.json")
     dump({str(f.id): f.overview for f in rec.films}, data / "overviews.json")
-    dump({str(f.id): [f.title, f.year] for f in rec.films}, ROOT / "web" / "functions" / "api" / "titles.json")
+    dump({str(f.id): f.backdrop for f in rec.films if f.backdrop}, data / "backdrops.json")
+    dump({str(f.id): [f.title, f.year, *([f.poster] if f.poster else [])] for f in rec.films}, ROOT / "web" / "functions" / "api" / "titles.json")
 
     m = rec.matrix
     if m.shape[1] > 65535:

@@ -1,4 +1,4 @@
-"""Poster lookup through OMDb. The key comes from the environment and is never sent to the browser."""
+"""Poster addresses: TMDB's when we know the picture, otherwise a lookup through OMDb. The OMDb key comes from the environment and is never sent to the browser."""
 
 from __future__ import annotations
 
@@ -8,11 +8,14 @@ import requests
 
 OMDB_URL = "https://www.omdbapi.com/"
 POSTER_HOST = "https://m.media-amazon.com/"
+TMDB_IMAGES = "https://image.tmdb.org/t/p"
 
 _known: dict[tuple[str, str], str | None] = {}  # at most one entry per film in the collection
 
 
-def poster_url(title: str, year: str) -> str | None:
+def poster_url(title: str, year: str, picture: str = "") -> str | None:
+    if picture:
+        return f"{TMDB_IMAGES}/w500/{picture}.jpg"
     key = os.getenv("OMDB_API_KEY", "")
     if not key:
         return None
