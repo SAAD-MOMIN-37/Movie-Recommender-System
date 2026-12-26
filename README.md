@@ -47,3 +47,8 @@ npx wrangler pages secret put OMDB_API_KEY --project-name saad-film-finder
 TMDB 5000 Movies dataset (Kaggle). Posters and ratings from the OMDb API.
 
 Built by [Saad Momin](https://github.com/SAAD-MOMIN-37).
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE). Film data comes from the TMDB 5000 dataset and posters and
+ratings from OMDb; both keep their own terms.
