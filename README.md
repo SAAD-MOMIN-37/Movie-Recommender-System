@@ -8,15 +8,21 @@
 
 [Open the live app](https://flickshelf.pages.dev) · [How the model works](docs/MODEL.md) · [API](docs/API.md) · [Run it locally](#run-it-locally)
 
-<a href="docs/images/demo.mp4"><img src="docs/images/demo.webp" alt="A tour of the site: picks for Toy Story, narrowed by genre and decade, then a search for a scary film set in space, then two films compared" width="100%"></a>
+<a href="docs/images/film.mp4"><img src="docs/images/film.webp" alt="The FlickShelf film: Toy Story comes off a shelf of film cases, five more follow with their reasons, a typed request finds five space horror films, and Toy Story mixed with Alien gives Galaxy Quest" width="100%"></a>
 
-[Watch the tour as a video](docs/images/demo.mp4) (37 seconds, no sound)
+[Watch the film with sound](docs/images/film.mp4) (25 seconds)
 
 </div>
 
 FlickShelf compares 4,799 films by plot, themes, genre, cast and director. The recommender runs in your browser, so
 there is no account and your searches stay on your device. Posters load from TMDB,
 or through the site itself on networks that block TMDB.
+
+## See it work
+
+<a href="docs/images/demo.mp4"><img src="docs/images/demo.webp" alt="A tour of the site: picks for Toy Story, narrowed by genre and decade, then a search for a scary film set in space, then two films compared" width="100%"></a>
+
+A tour of the site as it is, recorded in the browser. [Watch it as a video](docs/images/demo.mp4) (37 seconds, no sound)
 
 ## What you can do
 
@@ -126,5 +132,7 @@ A new secret takes effect with the next deploy. Without it, the 33 films TMDB ha
 
 Code under the [MIT licence](LICENSE). Film data from the TMDB 5000 dataset (Kaggle); posters from TMDB, and a few from the OMDb API. This
 product uses TMDB data but is not endorsed or certified by TMDB.
+
+Film posters belong to their owners and are shown to identify the films. The film's music and sounds were made for it.
 
 Built by [Saad Momin](https://github.com/SAAD-MOMIN-37).
