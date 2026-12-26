@@ -17,17 +17,17 @@ import Describe from './sections/Describe'
 import HowItWorks from './sections/HowItWorks'
 import Questions from './sections/Questions'
 import Record from './sections/Record'
-import { fromHash, loadBackdrops, loadCatalog, loadEngine, loadOverviews, tmdbImage, toHash } from './lib/catalog'
+import { fromHash, loadBackdrops, loadCatalog, loadEngine, loadOverviews, loadPosters, tmdbImage, toHash } from './lib/catalog'
 import { MAX_LIKED, NO_FILTERS, type Engine, type Film, type Filters } from './lib/engine'
 
-const REPO = 'https://github.com/SAAD-MOMIN-37/Movie-Recommender-System'
+const REPO = 'https://github.com/SAAD-MOMIN-37/flickshelf'
 const STARTERS = ['Inception', 'Toy Story', 'The Dark Knight', 'Mean Girls', 'Alien', 'The Notebook', 'The Godfather', 'Spirited Away', 'Pulp Fiction', 'Shrek',
   'The Shining', 'Titanic', 'Gladiator', 'Back to the Future', 'Django Unchained', 'Jurassic Park', 'Amélie',
   'Saving Private Ryan', 'The Matrix', 'Superbad', 'Whiplash', 'Frozen', 'Se7en', 'Up']
 const MIXES = [['Toy Story', 'Alien'], ['Mean Girls', 'The Godfather'], ['Titanic', 'The Shining']]
 const SECTIONS: [string, string][] = [['describe', 'Describe a film'], ['aisles', 'Browse'], ['compare', 'Compare'], ['how', 'How it works'], ['record', 'Track record'], ['api', 'API'], ['questions', 'Questions']]
 const LINKS = [...SECTIONS.slice(1, 4), SECTIONS[5]]
-const SAVED = 'staff-picks-saved'
+const SAVED = 'flickshelf-saved'
 
 const facts = (f: Film) => [f.y, f.rt ? `${f.rt} min` : '', f.g.join(', ')].filter(Boolean)
 const readSaved = (): number[] => {
@@ -50,18 +50,28 @@ export default function App() {
 
   useEffect(() => {
     let read = () => {}
+    // A shared link opens on posters, so they start at once. The home page starts with the shelf, which has none.
+    const early = location.hash.length > 1 ? loadPosters() : null
+    early?.catch(() => {})
     loadCatalog().then(async c => {
       setFilms(c)
+      ;(early ?? loadPosters()).then(p => setFilms(c.map((f, k) => ({ ...f, p: p[k] })))).catch(() => { /* the coloured covers stay */ })
       read = () => { const s = fromHash(c, location.hash); setLiked(s.liked); setAsk(s.ask); setFilters(s.filters); setShown(5) }
       read()
       window.addEventListener('popstate', read)
       const e = await loadEngine(c)
       setEngine(() => e)
     }).catch(() => setFailed(true))
-    loadOverviews().then(setOverviews).catch(() => {})
-    loadBackdrops().then(setBackdrops).catch(() => {})
     return () => window.removeEventListener('popstate', read)
   }, [])
+
+  // Plots and wide pictures are large and only a film's own page shows them, so they wait for the picks.
+  const one = liked.length === 1 && engine !== null
+  useEffect(() => {
+    if (!one) return
+    loadBackdrops().then(setBackdrops).catch(() => {})
+    loadOverviews().then(setOverviews).catch(() => {})
+  }, [one])
 
   useEffect(() => { try { localStorage.setItem(SAVED, JSON.stringify(saved)) } catch { /* private window: the list lasts until the tab closes */ } }, [saved])
 

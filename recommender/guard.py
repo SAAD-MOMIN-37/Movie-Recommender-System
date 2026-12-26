@@ -12,7 +12,7 @@ from collections import OrderedDict
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
-log = logging.getLogger("staffpicks")
+log = logging.getLogger("flickshelf")
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
        "img-src 'self' data: https://image.tmdb.org https://m.media-amazon.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'")

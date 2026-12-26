@@ -1,17 +1,19 @@
 <div align="center">
 
-# Staff Picks
+<img src="web/public/favicon.svg" alt="" width="72">
+
+# FlickShelf
 
 **Name a film you liked and get five more, with the reasons.**
 
-[Open the live app](https://saad-film-finder.pages.dev) · [How the model works](docs/MODEL.md) · [API](docs/API.md) · [Run it locally](#run-it-locally)
+[Open the live app](https://flickshelf.pages.dev) · [How the model works](docs/MODEL.md) · [API](docs/API.md) · [Run it locally](#run-it-locally)
 
 <img src="docs/images/home.jpg" alt="Home page: a search box above a shelf of film cases coloured by genre" width="100%">
 
 </div>
 
-Staff Picks compares 4,799 films by plot, themes, genre, cast and director. The recommender runs in your browser, so
-there is no account. Posters load from TMDB.
+FlickShelf compares 4,799 films by plot, themes, genre, cast and director. The recommender runs in your browser, so
+there is no account and your searches stay on your device. Posters load from TMDB.
 
 ## What you can do
 
@@ -49,7 +51,7 @@ flowchart LR
     B2[recommender/describe.py<br>reads plain requests] --> C
     C --> D[FastAPI server]
     C --> E[scripts/export_static.py]
-    E --> F[model.bin and catalog.json]
+    E --> F[web/public/data<br>film list, posters, model]
     F --> G[web/src/lib/engine.ts<br>same ranking, in TypeScript]
     G --> J[API on Cloudflare]
     K[TMDB pictures] --> I[React site]
@@ -57,19 +59,42 @@ flowchart LR
     G --> I
 ```
 
+- **Model:** Python with pandas, scikit-learn and SciPy. It runs ahead of time and is exported as plain files.
+- **Site:** React and TypeScript, built with Vite. It ranks films itself, so picks need no server.
+- **API:** the same answers from FastAPI or from Cloudflare, limited to 120 requests a minute per address.
+- **Loading:** the film list comes first and is about 100 KB compressed. Poster names, the model, plots and wide pictures follow separately.
+
+| Folder | Holds |
+|---|---|
+| `recommender/` | the model, the reader for plain requests, and the FastAPI server |
+| `scripts/` | export for the site, evaluation, and the poster list |
+| `web/` | the site, and the Cloudflare functions in `web/functions/` |
+| `tests/` | tests for the model and both versions of the API |
+| `docs/` | how the model works, and the API reference |
+
 ## Run it locally
 
+You need Python 3.12, Node 22 or later, and [Git LFS](https://git-lfs.com) for the large data file.
+
 ```bash
+git clone https://github.com/SAAD-MOMIN-37/flickshelf.git && cd flickshelf
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-pytest -q
 
 cd web && npm install && npm run build && cd ..
 export OMDB_API_KEY=your_key        # optional, for the few posters TMDB lacks; Windows: set OMDB_API_KEY=your_key
 python app.py                       # http://localhost:5000, API docs at /api/docs
 ```
 
-Or with Docker: `docker build -t staff-picks . && docker run -p 8000:8000 staff-picks`
+Or with Docker: `docker build -t flickshelf . && docker run -p 8000:8000 flickshelf`
+
+### Tests
+
+`pytest -q` checks the model, the API and the film list. It also sends about 200 requests to the Python and TypeScript versions and
+compares the answers, which needs Node 23.6 or later and is skipped without it. GitHub runs the tests, builds the site and scans
+for secrets on every pull request.
+
+### Changing the model
 
 After changing the model, run `python scripts/export_static.py` and `python scripts/evaluate.py`, then build the site again.
 Posters are listed in `tmdb_posters.csv`; `python scripts/fetch_posters.py` rebuilds it in about two minutes, with no key.
@@ -77,10 +102,10 @@ Posters are listed in `tmdb_posters.csv`; `python scripts/fetch_posters.py` rebu
 ## API
 
 ```bash
-curl "http://localhost:5000/api/describe?q=a+scary+film+set+in+space"
+curl "https://flickshelf.pages.dev/api/describe?q=a+scary+film+set+in+space"
 ```
 
-Every endpoint is listed in [docs/API.md](docs/API.md).
+No key is needed. Every endpoint is listed in [docs/API.md](docs/API.md).
 
 ## Deploying
 
@@ -88,9 +113,11 @@ The site is on Cloudflare Pages:
 
 ```bash
 cd web && npm run build
-npx wrangler pages deploy dist --project-name saad-film-finder
-npx wrangler pages secret put OMDB_API_KEY --project-name saad-film-finder
+npx wrangler pages secret put OMDB_API_KEY --project-name flickshelf    # once, and optional
+npx wrangler pages deploy dist --project-name flickshelf --branch main
 ```
+
+A new secret takes effect with the next deploy. Without it, the 33 films TMDB has no poster for show a coloured cover.
 
 ## Credits and licence
 

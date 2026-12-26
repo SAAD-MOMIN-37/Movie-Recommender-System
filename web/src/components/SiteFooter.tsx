@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { Film } from '../lib/engine'
 import Cover from './Cover'
 
-const REPO = 'https://github.com/SAAD-MOMIN-37/Movie-Recommender-System'
+const REPO = 'https://github.com/SAAD-MOMIN-37/flickshelf'
 interface Props { films: Film[]; sections: [id: string, name: string][]; visit: (id: string) => (e: React.MouseEvent) => void; onPick: (k: number) => void }
 
 const out = (href: string, name: string) => <li><a href={href} target="_blank" rel="noreferrer">{name}</a></li>
@@ -23,7 +23,7 @@ export default function SiteFooter({ films, sections, visit, onPick }: Props) {
       )}
       <div className="under-shelf">
         <div className="wrap cols">
-          <div className="who"><p className="mark">Staff Picks</p><p>{films.length ? films.length.toLocaleString('en') : 'Thousands of'} films, and a reason for every pick.</p></div>
+          <div className="who"><p className="mark">FlickShelf</p><p>{films.length ? films.length.toLocaleString('en') : 'Thousands of'} films, and a reason for every pick.</p></div>
           <nav aria-label="Find a film"><h3>Find a film</h3>{list(sections.slice(0, 3))}</nav>
           <nav aria-label="About the picks"><h3>About the picks</h3>{list(sections.slice(3))}</nav>
           <div><h3>Behind the counter</h3><ul>{out(REPO, 'Code on GitHub')}{out(`${REPO}/blob/main/docs/MODEL.md`, 'Model notes')}{out('https://github.com/SAAD-MOMIN-37', 'Built by Saad Momin')}</ul></div>

@@ -49,7 +49,7 @@ def create_app(recommender: Recommender | None = None, rate_limit: int | None = 
     rec = recommender or Recommender(Path(os.getenv("DATA_DIR", ROOT)))
     version = hashlib.sha256(rec.matrix.data.tobytes() + rec.matrix.indices.tobytes() + rec.quality.tobytes()).hexdigest()[:12]
 
-    app = FastAPI(title="Staff Picks API", version="3.0.0", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json",
+    app = FastAPI(title="FlickShelf API", version="3.0.0", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json",
                   description="Film recommendations with reasons, from plot, themes, genre, cast and director.")
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])  # public, read-only, no cookies

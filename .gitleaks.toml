@@ -19,4 +19,4 @@ keywords = ["key", "secret", "token", "passw"]
 
 [allowlist]
 description = "Third-party and generated files"
-paths = ['''(^|/)node_modules/''', '''(^|/)\.venv/''', '''(^|/)venv/''', '''(^|/)dist/''', '''(^|/)frontend/public/data/''', '''(^|/)web/public/data/model\.json$''', '''package-lock\.json$''', '''(^|/)tmdb_posters\.csv$''']
+paths = ['''(^|/)node_modules/''', '''(^|/)\.venv/''', '''(^|/)venv/''', '''(^|/)dist/''', '''(^|/)frontend/public/data/''', '''(^|/)web/public/data/(model|posters)\.json$''', '''package-lock\.json$''', '''(^|/)tmdb_posters\.csv$''']

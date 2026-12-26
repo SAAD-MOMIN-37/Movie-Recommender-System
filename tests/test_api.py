@@ -48,8 +48,8 @@ def test_posters_come_from_tmdb(client, rec):
     assert len(named) > 0.99 * len(rec.films)
     assert all(re.fullmatch(r"[A-Za-z0-9]{20,40}", name) for f in rec.films for name in (f.poster, f.backdrop) if name)
     assert client.get("/api/poster?id=424").json()["poster"].startswith("https://image.tmdb.org/t/p/w500/")  # Schindler's List
-    site = json.loads((ROOT / "web/public/data/catalog.json").read_text(encoding="utf-8"))
-    assert [f["p"] for f in site] == [f.poster for f in rec.films]
+    site = json.loads((ROOT / "web/public/data/posters.json").read_text(encoding="utf-8"))
+    assert site == [f.poster for f in rec.films]
 
 
 def test_caching_and_headers(client):
@@ -95,6 +95,18 @@ def runs_typescript():
         return False
     major, minor = subprocess.run([node, "--version"], capture_output=True, text=True).stdout.strip("v\n").split(".")[:2]
     return (int(major), int(minor)) >= (23, 6)
+
+
+def on_the_edge(paths: list[str]) -> list:
+    out = subprocess.run(["node", str(ROOT / "tests" / "edge_check.mjs")], input=json.dumps(paths), capture_output=True, text=True, encoding="utf-8", check=True)
+    return json.loads(out.stdout)
+
+
+@pytest.mark.skipif(not runs_typescript(), reason="needs Node 23.6 or later to run TypeScript directly")
+def test_film_list_unpacks_to_the_same_films(rec):
+    assert on_the_edge(["films"])[0] == [
+        {"i": f.id, "t": f.title, "y": f.year, "g": f.genres, "ag": sorted(rec.all_genres[k] - set(f.genres)), "v": f.rating,
+         "rt": f.runtime, "n": f.votes, "q": f.quality, "l": f.language, "s": f.series} for k, f in enumerate(rec.films)]
 
 
 @pytest.mark.skipif(not runs_typescript(), reason="needs Node 23.6 or later to run TypeScript directly")
@@ -153,8 +165,7 @@ def test_edge_api_gives_the_same_answers(client, rec):
     paths += ["/api/films/862", "/api/browse?genre=Comedy", "/api/browse?genre=Horror,%20Western&language=fr,ja&limit=25", "/api/recommend?like=862&genre=Horror,Crime,&limit=25", "/api/describe?q=heist&genre=Comedy,Drama&language=en,fr", "/api/browse?genre=,",
               "/api/browse?order=hidden&language=fr&max_runtime=100"]
     paths += ["/api/recommend", "/api/recommend?like=1", "/api/recommend?like=862&limit=0", "/api/describe?q=", "/api/films/1", "/api/nothing"]
-    out = subprocess.run(["node", str(ROOT / "tests" / "edge_check.mjs")], input=json.dumps(paths), capture_output=True, text=True, encoding="utf-8", check=True)
-    for path, theirs in zip(paths, json.loads(out.stdout), strict=True):
+    for path, theirs in zip(paths, on_the_edge(paths), strict=True):
         ours = client.get(path)
         assert ours.status_code == theirs["status"], path
         if ours.status_code == 200:

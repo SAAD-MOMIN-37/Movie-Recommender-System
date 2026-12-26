@@ -1,3 +1,4 @@
+import { unpack, type Packed } from './films.ts'
 import { createEngine, NO_FILTERS, type Film, type Filters, type ModelInfo } from './engine.ts'
 
 const get = async (name: string) => {
@@ -6,7 +7,8 @@ const get = async (name: string) => {
   return r
 }
 
-export const loadCatalog = () => get('catalog.json').then(r => r.json() as Promise<Film[]>)
+export const loadCatalog = () => get('catalog.json').then(r => r.json() as Promise<Packed>).then(unpack)
+export const loadPosters = () => get('posters.json').then(r => r.json() as Promise<string[]>)
 export const loadOverviews = () => get('overviews.json').then(r => r.json() as Promise<Record<string, string>>)
 export const loadBackdrops = () => get('backdrops.json').then(r => r.json() as Promise<Record<string, string>>)
 /** TMDB serves each picture at set widths: posters at 92, 185, 342, 500; wide pictures at 300, 780, 1280. */
