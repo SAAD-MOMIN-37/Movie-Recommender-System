@@ -8,12 +8,15 @@
 
 [Open the live app](https://flickshelf.pages.dev) · [How the model works](docs/MODEL.md) · [API](docs/API.md) · [Run it locally](#run-it-locally)
 
-<img src="docs/images/home.jpg" alt="Home page: a search box above a shelf of film cases coloured by genre" width="100%">
+<a href="docs/images/demo.mp4"><img src="docs/images/demo.webp" alt="A tour of the site: picks for Toy Story, narrowed by genre and decade, then a search for a scary film set in space, then two films compared" width="100%"></a>
+
+[Watch the tour as a video](docs/images/demo.mp4) (37 seconds, no sound)
 
 </div>
 
 FlickShelf compares 4,799 films by plot, themes, genre, cast and director. The recommender runs in your browser, so
-there is no account and your searches stay on your device. Posters load from TMDB.
+there is no account and your searches stay on your device. Posters load from TMDB,
+or through the site itself on networks that block TMDB.
 
 ## What you can do
 

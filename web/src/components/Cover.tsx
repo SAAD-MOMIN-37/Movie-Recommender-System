@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { posterFor, tmdbImage } from '../lib/catalog'
+import { posterFor } from '../lib/catalog'
 import type { Film } from '../lib/engine'
 import { coverColour, textOn } from '../lib/genres'
+import { firstSource, otherSource, posterImage, posterSet, worked } from '../lib/pictures'
 
 interface Props {
   film: Film; size: 'large' | 'small'
@@ -12,13 +13,18 @@ interface Props {
 }
 
 /** A coloured case with the title on it. The poster covers it once it has arrived. */
-export default function Cover({ film, size, sizes = '(max-width: 620px) 45vw, 210px', first }: Props) {
+export default function Cover(props: Props) {
+  // A new film or poster starts afresh. Resetting in an effect instead could undo a second try that had already begun.
+  return <Case key={`${props.film.i} ${props.film.p}`} {...props} />
+}
+
+function Case({ film, size, sizes = '(max-width: 620px) 45vw, 210px', first }: Props) {
   const [found, setFound] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
-  const [broken, setBroken] = useState(false)
+  const [failed, setFailed] = useState(0)
+  const [source, setSource] = useState(firstSource)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    setFound(null); setReady(false); setBroken(false)
     if (film.p !== '') return
     // The few films without a TMDB poster are looked up, once the cover is close to the screen.
     let live = true
@@ -33,15 +39,17 @@ export default function Cover({ film, size, sizes = '(max-width: 620px) 45vw, 21
 
   const bg = coverColour(film.g)
   const stripe = film.g[1] ? coverColour(film.g.slice(1)) : textOn(bg)
-  const src = film.p ? tmdbImage(film.p, 342) : found
+  const src = film.p ? posterImage(film.p, 342, source) : found
+  const done = () => { if (film.p && failed && !ready) worked(source); setReady(true) }
+  const retry = () => { setFailed(n => n + 1); setSource(otherSource(source)) }
   return (
     <div ref={box} className={`cover ${size}`} style={{ background: ready ? 'transparent' : bg, color: textOn(bg), ['--stripe' as string]: stripe }} data-ready={ready || undefined} aria-hidden="true">
       <span className="c-title">{film.t}</span>
       <span className="c-year">{film.y}</span>
-      {src && !broken && (
-        <img key={src} src={src} srcSet={film.p ? [185, 342, 500].map(w => `${tmdbImage(film.p!, w)} ${w}w`).join(', ') : undefined} sizes={film.p ? sizes : undefined}
+      {src && failed < (film.p ? 2 : 1) && (
+        <img key={src} src={src} srcSet={film.p ? posterSet(film.p, source) : undefined} sizes={film.p ? sizes : undefined}
           alt="" width={342} height={513} decoding="async" loading={first ? 'eager' : 'lazy'} className={ready ? 'in' : ''}
-          ref={el => { if (el?.complete && el.naturalWidth) setReady(true) }} onLoad={() => setReady(true)} onError={() => setBroken(true)} />
+          ref={el => { if (el?.complete && el.naturalWidth && !ready) done() }} onLoad={done} onError={retry} />
       )}
     </div>
   )
