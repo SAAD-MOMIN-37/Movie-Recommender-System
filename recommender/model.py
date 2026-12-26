@@ -15,7 +15,7 @@ import numpy as np
 from scipy.sparse import csr_matrix, hstack
 
 from .describe import Ask, Reader
-from .features import FIELDS, load_films, series_key, vectors
+from .features import FIELDS, load_films, load_pictures, series_key, vectors
 
 TOP_K = 5
 MAX_LIKED = 3
@@ -43,6 +43,8 @@ class Film:
     quality: float
     language: str
     series: str
+    poster: str = ""  # picture names on TMDB, or empty
+    backdrop: str = ""
 
 
 @dataclass(frozen=True)
@@ -81,9 +83,10 @@ class Recommender:
         # A rating from a handful of votes is pulled towards the average film (6.1).
         steady = (df.votes * df.vote_average + 150 * 6.1) / (df.votes + 150)
         quality = ((steady - 5) / 3).clip(0, 1).round(3)
+        pictures = load_pictures(data_dir)
         self.films = [
             Film(int(r.id), r.title, r.year, r.genres[:3], round(r.vote_average, 1) if r.votes >= 20 else None, r.runtime,
-                 r.overview, int(r.votes), float(q), r.language, series_key(r.title))
+                 r.overview, int(r.votes), float(q), r.language, series_key(r.title), *pictures.get(int(r.id), ("", "")))
             for r, q in zip(df.itertuples(), quality)
         ]
         self.all_genres = [set(g) for g in df.genres]

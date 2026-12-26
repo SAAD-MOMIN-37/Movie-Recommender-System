@@ -8,13 +8,17 @@ const get = async (name: string) => {
 
 export const loadCatalog = () => get('catalog.json').then(r => r.json() as Promise<Film[]>)
 export const loadOverviews = () => get('overviews.json').then(r => r.json() as Promise<Record<string, string>>)
+export const loadBackdrops = () => get('backdrops.json').then(r => r.json() as Promise<Record<string, string>>)
+/** TMDB serves each picture at set widths: posters at 92, 185, 342, 500; wide pictures at 300, 780, 1280. */
+export const tmdbImage = (name: string, width: number) => `https://image.tmdb.org/t/p/w${width}/${name}.jpg`
+
 export async function loadEngine(films: Film[]) {
   const [info, bin] = await Promise.all([get('model.json').then(r => r.json() as Promise<ModelInfo>), get('model.bin').then(r => r.arrayBuffer())])
   return createEngine(films, info, bin)
 }
 
 const posters = new Map<number, Promise<string | null>>()
-/** Poster URL from the edge function, which holds the OMDb key. Null when there is none. */
+/** For films without a TMDB poster: asks our server, which looks on OMDb. Null when there is none. */
 export function posterFor(id: number) {
   if (!posters.has(id)) {
     posters.set(id, fetch(`/api/poster?v=2&id=${id}`).then(r => (r.ok ? r.json() : { poster: null })).then(d => d.poster ?? null).catch(() => null))

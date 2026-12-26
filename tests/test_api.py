@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -38,8 +39,17 @@ def test_errors_are_json(client, path, status):
 
 def test_poster_without_a_key(client, monkeypatch):
     monkeypatch.delenv("OMDB_API_KEY", raising=False)
-    for value in ("19995", "abc", "\u00b2", "9" * 40):
+    for value in ("310706", "abc", "\u00b2", "9" * 40):  # the first is a film without a TMDB poster
         assert client.get("/api/poster", params={"id": value}).json() == {"poster": None}
+
+
+def test_posters_come_from_tmdb(client, rec):
+    named = [f for f in rec.films if f.poster]
+    assert len(named) > 0.99 * len(rec.films)
+    assert all(re.fullmatch(r"[A-Za-z0-9]{20,40}", name) for f in rec.films for name in (f.poster, f.backdrop) if name)
+    assert client.get("/api/poster?id=424").json()["poster"].startswith("https://image.tmdb.org/t/p/w500/")  # Schindler's List
+    site = json.loads((ROOT / "web/public/data/catalog.json").read_text(encoding="utf-8"))
+    assert [f["p"] for f in site] == [f.poster for f in rec.films]
 
 
 def test_caching_and_headers(client):

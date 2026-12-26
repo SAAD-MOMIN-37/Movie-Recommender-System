@@ -58,8 +58,8 @@ caller goes over the limit. A 429 says how many seconds to wait in `Retry-After`
 120 requests a minute per address, on both versions. Set `RATE_LIMIT` to change it.
 
 On Cloudflare the limit is approximate. Each worker counts in its own memory and Cloudflare may run several, so a caller
-can get more than 120 in all. Answers already in Cloudflare's cache do not count. Posters have a separate allowance of
-the same size. It slows a script down; it is not protection against a large attack.
+can get more than 120 in all. Answers already in Cloudflare's cache do not count. Posters looked up on OMDb have a
+separate allowance of the same size. It slows a script down; it is not protection against a large attack.
 
 ## Running the Python server
 
@@ -67,7 +67,7 @@ the same size. It slows a script down; it is not protection against a large atta
 |---|---|---|
 | `PORT`, `HOST` | `5000`, `127.0.0.1` | |
 | `RATE_LIMIT` | `120` | requests a minute per address; `0` turns it off |
-| `OMDB_API_KEY` | none | for posters |
+| `OMDB_API_KEY` | none | for the few films TMDB has no poster for |
 
 Answers carry an `ETag` that changes with the model, and may be cached for an hour. Logs hold the path, status and time
 of each request, never the search text. The limit is kept in memory, so each server process counts separately.

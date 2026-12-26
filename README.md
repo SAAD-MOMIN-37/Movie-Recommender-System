@@ -11,7 +11,7 @@
 </div>
 
 Staff Picks compares 4,799 films by plot, themes, genre, cast and director. The recommender runs in your browser, so
-there is no account, and the only thing it asks a server for is posters.
+there is no account. Posters load from TMDB.
 
 ## What you can do
 
@@ -52,7 +52,8 @@ flowchart LR
     E --> F[model.bin and catalog.json]
     F --> G[web/src/lib/engine.ts<br>same ranking, in TypeScript]
     G --> J[API on Cloudflare]
-    H[Poster function<br>holds the OMDb key] --> I[React site]
+    K[TMDB pictures] --> I[React site]
+    H[Poster function, for the few<br>TMDB has no poster for] --> I
     G --> I
 ```
 
@@ -64,13 +65,14 @@ pip install -r requirements-dev.txt
 pytest -q
 
 cd web && npm install && npm run build && cd ..
-export OMDB_API_KEY=your_key        # optional, for posters; Windows: set OMDB_API_KEY=your_key
+export OMDB_API_KEY=your_key        # optional, for the few posters TMDB lacks; Windows: set OMDB_API_KEY=your_key
 python app.py                       # http://localhost:5000, API docs at /api/docs
 ```
 
 Or with Docker: `docker build -t staff-picks . && docker run -p 8000:8000 staff-picks`
 
 After changing the model, run `python scripts/export_static.py` and `python scripts/evaluate.py`, then build the site again.
+Posters are listed in `tmdb_posters.csv`; `python scripts/fetch_posters.py` rebuilds it in about two minutes, with no key.
 
 ## API
 
@@ -92,7 +94,7 @@ npx wrangler pages secret put OMDB_API_KEY --project-name saad-film-finder
 
 ## Credits and licence
 
-Code under the [MIT licence](LICENSE). Film data from the TMDB 5000 dataset (Kaggle); posters from the OMDb API. This
+Code under the [MIT licence](LICENSE). Film data from the TMDB 5000 dataset (Kaggle); posters from TMDB, and a few from the OMDb API. This
 product uses TMDB data but is not endorsed or certified by TMDB.
 
 Built by [Saad Momin](https://github.com/SAAD-MOMIN-37).

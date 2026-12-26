@@ -1,4 +1,6 @@
 import { useId, useMemo, useState } from 'react'
+import Icon from './Icon'
+import { tmdbImage } from '../lib/catalog'
 import { fold, search, type Film } from '../lib/engine'
 
 interface Props {
@@ -44,7 +46,10 @@ export default function FilmSearch({ films, onPick, onAsk, big, label, skip = NO
         <ul id={`${id}-list`} role="listbox" className="results">
           {options.map((o, j) => (
             <li id={`${id}-${o}`} key={o} role="option" aria-selected={j === hi} onMouseDown={() => pick(o)} onMouseEnter={() => setHi(j)} className={o === 'ask' ? 'ask' : undefined}>
-              {o === 'ask' ? <span>Find films that fit “{text}”</span> : <><span>{films[o].t}</span><span className="yr">{films[o].y}</span></>}
+              {o === 'ask' ? <><Icon name="search" /><span className="hit">Find films that fit “{text}”</span></> : <>
+                {films[o].p ? <img src={tmdbImage(films[o].p, 92)} alt="" width={34} height={51} /> : <span className="blank" />}
+                <span className="hit"><b>{films[o].t}</b><span className="yr">{[films[o].y, films[o].g[0]].filter(Boolean).join(', ')}</span></span>
+                {films[o].v !== null && <span className="yr num">{films[o].v!.toFixed(1)}</span>}</>}
             </li>
           ))}
           {options.length === 0 && <li className="none" role="option" aria-selected={false}>No film called “{q}” on these shelves. Check the spelling or try another title.</li>}

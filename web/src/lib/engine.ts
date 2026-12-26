@@ -5,6 +5,8 @@ import { createReader, type Ask, type Lexicon } from './describe.ts'
 export interface Film {
   i: number; t: string; y: string; g: string[]; ag: string[]; v: number | null; rt: number | null
   n: number; q: number; l: string; s: string
+  /** Poster name on TMDB, or empty. */
+  p: string
 }
 export interface ModelInfo {
   films: number; entries: number; scale: number; quality: number; required: number

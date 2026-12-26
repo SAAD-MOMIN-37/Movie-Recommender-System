@@ -114,7 +114,7 @@ def create_app(recommender: Recommender | None = None, rate_limit: int | None = 
     @app.get("/api/poster", response_model=schemas.Poster, tags=["Films"], summary="Poster address, or null")
     def poster(id: str = ""):
         k = rec.index_of.get(int(id)) if id.isascii() and id.isdigit() and len(id) < 10 else None
-        return {"poster": None if k is None else poster_url(rec.films[k].title, rec.films[k].year)}
+        return {"poster": None if k is None else poster_url(rec.films[k].title, rec.films[k].year, rec.films[k].poster)}
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, err: RequestValidationError):

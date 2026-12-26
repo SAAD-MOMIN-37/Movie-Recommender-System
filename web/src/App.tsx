@@ -5,6 +5,10 @@ import FilmSearch from './components/FilmSearch'
 import FilterBar from './components/FilterBar'
 import PickCard, { CLUES } from './components/PickCard'
 import Reading from './components/Reading'
+import Score from './components/Score'
+import SiteFooter from './components/SiteFooter'
+import SiteHeader from './components/SiteHeader'
+import FilmCard from './components/FilmCard'
 import Spines from './components/Spines'
 import Aisles from './sections/Aisles'
 import Api from './sections/Api'
@@ -13,7 +17,7 @@ import Describe from './sections/Describe'
 import HowItWorks from './sections/HowItWorks'
 import Questions from './sections/Questions'
 import Record from './sections/Record'
-import { fromHash, loadCatalog, loadEngine, loadOverviews, toHash } from './lib/catalog'
+import { fromHash, loadBackdrops, loadCatalog, loadEngine, loadOverviews, tmdbImage, toHash } from './lib/catalog'
 import { MAX_LIKED, NO_FILTERS, type Engine, type Film, type Filters } from './lib/engine'
 
 const REPO = 'https://github.com/SAAD-MOMIN-37/Movie-Recommender-System'
@@ -22,6 +26,7 @@ const STARTERS = ['Inception', 'Toy Story', 'The Dark Knight', 'Mean Girls', 'Al
   'Saving Private Ryan', 'The Matrix', 'Superbad', 'Whiplash', 'Frozen', 'Se7en', 'Up']
 const MIXES = [['Toy Story', 'Alien'], ['Mean Girls', 'The Godfather'], ['Titanic', 'The Shining']]
 const SECTIONS: [string, string][] = [['describe', 'Describe a film'], ['aisles', 'Browse'], ['compare', 'Compare'], ['how', 'How it works'], ['record', 'Track record'], ['api', 'API'], ['questions', 'Questions']]
+const LINKS = [...SECTIONS.slice(1, 4), SECTIONS[5]]
 const SAVED = 'staff-picks-saved'
 
 const facts = (f: Film) => [f.y, f.rt ? `${f.rt} min` : '', f.g.join(', ')].filter(Boolean)
@@ -35,6 +40,7 @@ export default function App() {
   const [engine, setEngine] = useState<Engine | null>(null)
   const [failed, setFailed] = useState(false)
   const [overviews, setOverviews] = useState<Record<string, string>>({})
+  const [backdrops, setBackdrops] = useState<Record<string, string>>({})
   const [liked, setLiked] = useState<number[]>([])
   const [ask, setAsk] = useState('')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
@@ -53,6 +59,7 @@ export default function App() {
       setEngine(() => e)
     }).catch(() => setFailed(true))
     loadOverviews().then(setOverviews).catch(() => {})
+    loadBackdrops().then(setBackdrops).catch(() => {})
     return () => window.removeEventListener('popstate', read)
   }, [])
 
@@ -94,27 +101,49 @@ export default function App() {
 
   return (
     <>
-      <header className={`band ${home ? '' : 'slim'}`}>
-        <div className="wrap">
-          <div className="top">
-            <a className="mark" href="/" onClick={e => { e.preventDefault(); like([]) }}>Staff Picks</a>
-            <nav aria-label="Site">
-              {savedFilms.length > 0 && <a href="#saved" onClick={e => { e.preventDefault(); document.getElementById('saved')?.scrollIntoView() }}>Saved ({savedFilms.length})</a>}
-              {SECTIONS.slice(1, 4).concat([SECTIONS[5]]).map(([id, name]) => <a key={id} href={`/#${id}`} onClick={visit(id)}>{name}</a>)}
-            </nav>
+      <SiteHeader links={LINKS} saved={savedFilms.length} home={home} onHome={() => like([])} visit={visit}>
+        <FilmSearch films={films} onPick={k => like([k])} onAsk={describe} />
+      </SiteHeader>
+      {failed && <p className="failed" role="alert">The film list did not load. Check your connection and reload the page.</p>}
+
+      {home && (
+        <div className="hero">
+          <div className="wrap">
+            <h1>Name a film you liked. We’ll pull five more off the shelf.</h1>
+            <FilmSearch films={films} onPick={k => like([k])} onAsk={describe} big />
+            {films.length > 0 && (
+              <div className="starters"><span>Or mix two:</span>{MIXES.map(pair => {
+                const ks = pair.map(t => byTitle.get(t)).filter(k => k !== undefined)
+                return ks.length === 2 && <button key={pair.join()} onClick={() => like(ks)}>{pair.join(' + ')}</button>
+              })}</div>
+            )}
           </div>
-          {home && <h1>Name a film you liked. We’ll pull five more off the shelf.</h1>}
-          <FilmSearch films={films} onPick={k => like([k])} onAsk={describe} big={home} />
-          {home && films.length > 0 && (
-            <div className="starters"><span>Or mix two:</span>{MIXES.map(pair => {
-              const ks = pair.map(t => byTitle.get(t)).filter(k => k !== undefined)
-              return ks.length === 2 && <button key={pair.join()} onClick={() => like(ks)}>{pair.join(' + ')}</button>
-            })}</div>
-          )}
-          {failed && <p className="failed" role="alert">The film list did not load. Check your connection and reload the page.</p>}
+          <Spines films={films} shelf={starters} onPick={k => like([k])} />
         </div>
-        {home && <div className="rack"><Spines films={films} shelf={starters} onPick={k => like([k])} /></div>}
-      </header>
+      )}
+
+      {film && liked.length === 1 && (
+        <section className="marquee" aria-labelledby="film-h">
+          {backdrops[film.i] && <img key={film.i} className="scene" src={tmdbImage(backdrops[film.i], 1280)} srcSet={`${tmdbImage(backdrops[film.i], 780)} 780w, ${tmdbImage(backdrops[film.i], 1280)} 1280w`} sizes="100vw" alt="" />}
+          <div className="wrap picked">
+            <div className="tape">
+              <Cover film={film} size="large" sizes="(max-width: 620px) 120px, 250px" first />
+              <div className="sticker" aria-hidden="true"><CircularText text="STAFF PICK * STAFF PICK * " size={96} fontSize={12} fontWeight={800} color="#14204A" spinDuration={18} onHover="slowDown" /></div>
+            </div>
+            <div className="about">
+              <p className="you">Because you liked</p>
+              <h2 id="film-h" ref={heading} tabIndex={-1}>{film.t}</h2>
+              <Score film={film} />
+              <p className="facts">{facts(film).join(', ')}</p>
+              <p className="plot">{overviews[film.i] ?? ''}</p>
+              <div className="does">
+                <button className="blind" aria-pressed={saved.includes(film.i)} onClick={() => toggleSaved(film.i)}>{saved.includes(film.i) ? 'Saved' : 'Save to watch'}</button>
+                <a href={`https://www.themoviedb.org/movie/${film.i}`} target="_blank" rel="noreferrer">See it on TMDB</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {!home && films.length > 0 && (
         <main className="wrap">
@@ -126,21 +155,7 @@ export default function App() {
               {said && said.ask.understood.length > 0 && said.ask.ignored.length > 0 && <p className="tip">We couldn’t place {listed(said.ask.ignored.map(x => `“${x}”`))}, so we left {said.ask.ignored.length > 1 ? 'them' : 'it'} out.</p>}
               {said?.loosened && <p className="tip">Nothing is all of those genres at once, so these come closest.</p>}
             </section>
-          ) : film && liked.length === 1 ? (
-            <section className="picked">
-              <div className="tape">
-                <Cover film={film} size="large" />
-                <div className="sticker" aria-hidden="true"><CircularText text="STAFF PICK * STAFF PICK * " size={96} fontSize={12} fontWeight={800} color="#14204A" spinDuration={18} onHover="slowDown" /></div>
-              </div>
-              <div className="about">
-                <p className="you">Because you liked</p>
-                <h2 ref={heading} tabIndex={-1}>{film.t}</h2>
-                <ul className="facts">{facts(film).map(x => <li key={x}>{x}</li>)}</ul>
-                {film.v !== null && <p className="rating"><strong>{film.v.toFixed(1)}</strong> out of 10 on TMDB</p>}
-                <p className="plot">{overviews[film.i] ?? ''}</p>
-              </div>
-            </section>
-          ) : (
+          ) : liked.length === 1 ? null : (
             <section className="mixed">
               <p className="you">Because you liked all of these</p>
               <h2 ref={heading} tabIndex={-1}>{listed(liked.map(k => films[k].t))}</h2>
@@ -182,16 +197,13 @@ export default function App() {
         <section className="wrap saved" id="saved">
           <h2>Saved to watch</h2>
           <p>Kept in this browser only.</p>
-          <ul>{savedFilms.map(k => (
-            <li key={k}><button className="open" onClick={() => like([k])} aria-label={`${films[k].t}. Show films like this`}><Cover film={films[k]} size="small" /></button>
-              <button className="link" onClick={() => toggleSaved(films[k].i)} aria-label={`Remove ${films[k].t} from saved`}>Remove</button></li>
-          ))}</ul>
+          <ul className="grid">{savedFilms.map(k => <FilmCard key={k} film={films[k]} saved onOpen={() => like([k])} onSave={() => toggleSaved(films[k].i)} />)}</ul>
         </section>
       )}
 
       {home && films.length > 0 && starters.length > 0 && <>
-        <Describe films={films} engine={engine} onAsk={describe} onPick={k => like([k])} />
-        <Aisles films={films} onPick={k => like([k])} />
+        <Describe films={films} engine={engine} saved={saved} onSave={toggleSaved} onAsk={describe} onPick={k => like([k])} />
+        <Aisles films={films} saved={saved} onSave={toggleSaved} onPick={k => like([k])} />
         <Compare films={films} engine={engine} start={[byTitle.get('The Dark Knight')!, byTitle.get('The Prestige')!]} onMix={like} />
         <HowItWorks films={films} engine={engine} examples={['Toy Story', 'The Dark Knight', 'Jurassic Park'].map(t => byTitle.get(t)!)} />
         <Record films={films} />
@@ -199,14 +211,7 @@ export default function App() {
         <Questions />
       </>}
 
-      <footer className="foot">
-        <div className="wrap">
-          <div><p className="mark">Staff Picks</p><p>{films.length ? films.length.toLocaleString('en') : 'Thousands of'} films, and a reason for every pick.</p></div>
-          <nav aria-label="Sections"><ul>{SECTIONS.map(([id, name]) => <li key={id}><a href={`/#${id}`} onClick={visit(id)}>{name}</a></li>)}</ul></nav>
-          <ul><li><a href={REPO} target="_blank" rel="noreferrer">Code on GitHub</a></li><li><a href={`${REPO}/blob/main/docs/MODEL.md`} target="_blank" rel="noreferrer">Model notes</a></li><li><a href="https://github.com/SAAD-MOMIN-37" target="_blank" rel="noreferrer">Built by Saad Momin</a></li></ul>
-          <p className="fine">Film data from TMDB, posters from OMDb. This product uses TMDB data but is not endorsed or certified by TMDB.</p>
-        </div>
-      </footer>
+      <SiteFooter films={films} sections={SECTIONS} visit={visit} onPick={k => like([k])} />
     </>
   )
 }
