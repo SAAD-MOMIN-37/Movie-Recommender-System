@@ -1,7 +1,8 @@
 // Cloudflare Pages Function: GET /api/poster?id=<tmdb id>
 // The OMDb key lives only in the Pages secret OMDB_API_KEY; it never reaches the browser.
 // Only ids from the bundled catalogue are accepted, so this cannot be used as an open proxy,
-// and every answer is cached at the edge for 30 days.
+// and real answers are cached at the edge for 30 days. A refused key or a used-up limit is not an answer:
+// it is logged and tried again after five minutes.
 import titles from './titles.json'
 
 interface Env { OMDB_API_KEY?: string }
@@ -17,7 +18,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, waitUntil
   if (!env.OMDB_API_KEY) return json({ poster: null }, 300)
 
   const cache = caches.default
-  const key = new Request(`https://poster-cache.internal/${id}`)
+  const key = new Request(`https://poster-cache.internal/v2/${id}`)
   const hit = await cache.match(key)
   if (hit) return hit
 
@@ -26,8 +27,12 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, waitUntil
   if (year) q.set('y', year)
   let poster: string | null = null
   try {
-    const r = await fetch(`https://www.omdbapi.com/?${q}`, { cf: { cacheTtl: 2592000 } })
-    const d = (await r.json()) as { Response?: string; Poster?: string }
+    const r = await fetch(`https://www.omdbapi.com/?${q}`, { cf: { cacheTtlByStatus: { '200-299': 2592000, '300-599': 0 } } })
+    const d = (await r.json()) as { Response?: string; Poster?: string; Error?: string }
+    if (d.Response !== 'True' && d.Error !== 'Movie not found!') {
+      console.error(`OMDb gave no answer: ${r.status} ${d.Error ?? ''}`)
+      return json({ poster: null }, 300)
+    }
     if (d.Response === 'True' && d.Poster && d.Poster.startsWith('https://m.media-amazon.com/')) poster = d.Poster
   } catch {
     return json({ poster: null }, 300)

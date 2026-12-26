@@ -17,7 +17,7 @@ const posters = new Map<number, Promise<string | null>>()
 /** Poster URL from the edge function, which holds the OMDb key. Null when there is none. */
 export function posterFor(id: number) {
   if (!posters.has(id)) {
-    posters.set(id, fetch(`/api/poster?id=${id}`).then(r => (r.ok ? r.json() : { poster: null })).then(d => d.poster ?? null).catch(() => null))
+    posters.set(id, fetch(`/api/poster?v=2&id=${id}`).then(r => (r.ok ? r.json() : { poster: null })).then(d => d.poster ?? null).catch(() => null))
   }
   return posters.get(id)!
 }
