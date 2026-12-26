@@ -20,6 +20,7 @@ There are two ways to run it, and they give the same answers:
 | `/api/search?q=spiderman` | films by title, forgiving small mistakes |
 | `/api/films/862` | one film, its plot and five picks |
 | `/api/poster?id=862` | poster address, or null |
+| `/api/picture?name=…&width=342` | a TMDB poster from the catalogue, passed on for networks that block TMDB (Cloudflare only) |
 | `/health` | status and film count (Python only) |
 
 `describe`, `recommend` and `browse` also take:
