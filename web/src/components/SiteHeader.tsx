@@ -45,7 +45,7 @@ export default function SiteHeader({ links, saved, home, onHome, visit, children
       <div className="bar-in">
         <a className="mark" href="/" onClick={e => { e.preventDefault(); setMenu(false); onHome() }}>
           <svg viewBox="0 0 30 26" width="30" height="26" aria-hidden="true"><rect x="1" y="3" width="7" height="20" rx="1.5" fill="#FFD23F" /><rect x="10" y="0" width="7" height="23" rx="1.5" fill="#F0765E" /><rect x="19.5" y="3.4" width="7" height="20" rx="1.5" fill="#35C4C1" transform="rotate(-11 23 13)" /><rect y="23.4" width="30" height="2.6" rx="1" fill="#fff" /></svg>
-          Staff Picks
+          FlickShelf
         </a>
         {search && <div className="bar-find">{children}</div>}
         <nav id="site-menu" className={menu ? 'shown' : ''} aria-label="Site">

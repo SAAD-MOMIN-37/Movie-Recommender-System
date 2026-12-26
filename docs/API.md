@@ -4,7 +4,7 @@ JSON over GET. No key, and any site may call it.
 
 There are two ways to run it, and they give the same answers:
 
-- **On Cloudflare**, next to the site: `web/functions/api/[[path]].ts`.
+- **On Cloudflare**, next to the site, at `https://flickshelf.pages.dev/api`: `web/functions/api/[[path]].ts`.
 - **With Python**: `python app.py`, or the `Dockerfile`. This one has interactive documentation at `/api/docs`.
 
 `tests/test_api.py` sends about 200 requests to both and compares the answers.

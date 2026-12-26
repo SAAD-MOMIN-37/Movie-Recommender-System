@@ -20,14 +20,14 @@ import Record from './sections/Record'
 import { fromHash, loadBackdrops, loadCatalog, loadEngine, loadOverviews, loadPosters, tmdbImage, toHash } from './lib/catalog'
 import { MAX_LIKED, NO_FILTERS, type Engine, type Film, type Filters } from './lib/engine'
 
-const REPO = 'https://github.com/SAAD-MOMIN-37/Movie-Recommender-System'
+const REPO = 'https://github.com/SAAD-MOMIN-37/flickshelf'
 const STARTERS = ['Inception', 'Toy Story', 'The Dark Knight', 'Mean Girls', 'Alien', 'The Notebook', 'The Godfather', 'Spirited Away', 'Pulp Fiction', 'Shrek',
   'The Shining', 'Titanic', 'Gladiator', 'Back to the Future', 'Django Unchained', 'Jurassic Park', 'Amélie',
   'Saving Private Ryan', 'The Matrix', 'Superbad', 'Whiplash', 'Frozen', 'Se7en', 'Up']
 const MIXES = [['Toy Story', 'Alien'], ['Mean Girls', 'The Godfather'], ['Titanic', 'The Shining']]
 const SECTIONS: [string, string][] = [['describe', 'Describe a film'], ['aisles', 'Browse'], ['compare', 'Compare'], ['how', 'How it works'], ['record', 'Track record'], ['api', 'API'], ['questions', 'Questions']]
 const LINKS = [...SECTIONS.slice(1, 4), SECTIONS[5]]
-const SAVED = 'staff-picks-saved'
+const SAVED = 'flickshelf-saved'
 
 const facts = (f: Film) => [f.y, f.rt ? `${f.rt} min` : '', f.g.join(', ')].filter(Boolean)
 const readSaved = (): number[] => {

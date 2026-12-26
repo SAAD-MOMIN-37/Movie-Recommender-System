@@ -1,4 +1,4 @@
-"""Run Staff Picks locally: API and website on http://localhost:5000, documentation at /api/docs.
+"""Run FlickShelf locally: API and website on http://localhost:5000, documentation at /api/docs.
 
     export OMDB_API_KEY=...   # optional, for posters
     python app.py
