@@ -20,12 +20,12 @@ there is no account. Posters load from TMDB.
 - **Mix up to three films.** *Toy Story* plus *Alien* gives *Galaxy Quest*.
 - **Compare any two films** and see what links them.
 - **Browse by genre**, including well rated films that few people know.
-- **Narrow it down** by genre, decade, length, rating or language, or leave out sequels.
+- **Narrow it down** by genre, decade, length, rating or language, or leave out sequels. Pick several genres or languages at once; each option says how many films it would leave.
 - **Search loosely.** "spiderman" and "incpetion" both find the right film.
 - **Save films to watch.** The list stays in your browser.
 - **Share a result.** The address holds the films and filters.
 
-<img src="docs/images/picks.jpg" alt="Posters of five picks for Toy Story, each with the cast, director and themes it shares and a coloured bar of clues" width="100%">
+<img src="docs/images/picks.jpg" alt="The filters above posters of five picks for Toy Story, each with the cast, director and themes it shares and a coloured bar of clues" width="100%">
 
 <table>
 <tr>

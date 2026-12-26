@@ -150,7 +150,8 @@ def test_edge_api_gives_the_same_answers(client, rec):
     paths += [f"/api/compare?a={ids[k]}&b={ids[(k * 3 + 5) % len(ids)]}" for k in range(0, len(ids), 160)]
     paths += [f"/api/describe?q={quote(q)}" for q in REQUESTS]
     paths += [f"/api/search?q={quote(q)}" for q in ("toy story", "spiderman", "incpetion", "the", "AMÉLIE", "8")]
-    paths += ["/api/films/862", "/api/browse?genre=Comedy", "/api/browse?order=hidden&language=fr&max_runtime=100"]
+    paths += ["/api/films/862", "/api/browse?genre=Comedy", "/api/browse?genre=Horror,%20Western&language=fr,ja&limit=25", "/api/recommend?like=862&genre=Horror,Crime,&limit=25", "/api/describe?q=heist&genre=Comedy,Drama&language=en,fr", "/api/browse?genre=,",
+              "/api/browse?order=hidden&language=fr&max_runtime=100"]
     paths += ["/api/recommend", "/api/recommend?like=1", "/api/recommend?like=862&limit=0", "/api/describe?q=", "/api/films/1", "/api/nothing"]
     out = subprocess.run(["node", str(ROOT / "tests" / "edge_check.mjs")], input=json.dumps(paths), capture_output=True, text=True, encoding="utf-8", check=True)
     for path, theirs in zip(paths, json.loads(out.stdout), strict=True):

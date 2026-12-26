@@ -95,6 +95,7 @@ export default function App() {
   const said = useMemo(() => (engine && ask ? engine.describe(ask, shown, filters) : null), [engine, ask, shown, filters])
   const alike = useMemo(() => (engine && liked.length ? engine.recommend(liked, shown, filters) : null), [engine, liked, shown, filters])
   const result = said ?? alike
+  const pool = useMemo(() => (engine && (ask || liked.length) ? engine.pool(liked, ask) : null), [engine, liked, ask])
   const home = !liked.length && !ask
   const film = liked.length ? films[liked[0]] : null
   const full = liked.length >= MAX_LIKED
@@ -169,13 +170,13 @@ export default function App() {
 
           <section className="shelf" aria-labelledby="shelf-h">
             <h3 id="shelf-h">{ask ? 'What we’d hand you' : liked.length > 1 ? 'Films that have something of each' : 'What to watch next'}</h3>
-            <FilterBar films={films} filters={filters} onChange={narrow} />
+            <FilterBar films={films} filters={filters} onChange={narrow} pool={pool} total={result?.total ?? null} />
             <p className="sr" role="status">{result ? `${result.picks.length} picks shown` : ''}</p>
             {!result && !failed && <p className="tip">Looking along the shelves…</p>}
             {result && result.picks.length === 0 && (said && !said.ask.understood.length
               ? <p className="empty">We couldn’t match any of those words. Try a genre, an actor, a decade or a theme, such as “heist” or “time travel”.</p>
               : JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
-                ? <p className="empty">Nothing here fits all of those filters. <button className="link" onClick={() => narrow(NO_FILTERS)}>Clear filters</button></p>
+                ? <div className="empty"><p>Nothing here fits all of that. Take off a filter, or start again.</p><button className="more" onClick={() => narrow(NO_FILTERS)}>Clear filters</button></div>
                 : <p className="empty">Nothing on the shelves fits all of that. Try leaving something out.</p>)}
             {result && result.picks.length > 0 && <>
               <ol>

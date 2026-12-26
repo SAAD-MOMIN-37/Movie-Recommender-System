@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import Icon from './Icon'
 import { tmdbImage } from '../lib/catalog'
 import { fold, search, type Film } from '../lib/engine'
@@ -16,6 +16,7 @@ export default function FilmSearch({ films, onPick, onAsk, big, label, skip = NO
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(0)
+  const box = useRef<HTMLInputElement>(null)
   const found = useMemo(() => search(films, q, 8 + skip.length).filter(k => !skip.includes(k)).slice(0, onAsk ? 6 : 8), [films, q, skip, onAsk])
   const text = q.trim()
   const asks = !!onAsk && text.length > 2
@@ -35,13 +36,17 @@ export default function FilmSearch({ films, onPick, onAsk, big, label, skip = NO
   return (
     <div className={`find ${big ? 'big' : ''}`}>
       <label htmlFor={id} className="sr">{label ?? 'Search by title, or describe a film'}</label>
+      <div className="search-box">
+      <span className="glass"><Icon name="search" /></span>
       <input
-        id={id} value={q} maxLength={200} autoComplete="off" spellCheck={false} role="combobox" aria-expanded={showList} aria-controls={`${id}-list`}
+        ref={box} id={id} value={q} maxLength={200} autoComplete="off" spellCheck={false} role="combobox" aria-expanded={showList} aria-controls={`${id}-list`}
         aria-activedescendant={showList && options.length ? `${id}-${options[hi]}` : undefined}
         placeholder={!films.length ? 'Loading films…' : label ?? 'A title, or “funny 90s film with Jim Carrey”'}
         onChange={e => { setQ(e.target.value); setOpen(true); setHi(0) }} onFocus={() => setOpen(true)} onKeyDown={onKey}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
       />
+      {q && <button type="button" className="wipe" aria-label="Clear the search" onMouseDown={e => e.preventDefault()} onClick={() => { setQ(''); setHi(0); box.current?.focus() }}><Icon name="close" /></button>}
+      </div>
       {showList && (
         <ul id={`${id}-list`} role="listbox" className="results">
           {options.map((o, j) => (

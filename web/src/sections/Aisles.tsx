@@ -12,7 +12,7 @@ export default function Aisles({ films, saved, onSave, onPick }: Props) {
   const [genre, setGenre] = useState(AISLES[0])
   const [order, setOrder] = useState<'best' | 'hidden'>('best')
   const row = useRef<HTMLUListElement>(null)
-  const shelf = useMemo(() => browse(films, { ...NO_FILTERS, genre }, 18, order), [films, genre, order])
+  const shelf = useMemo(() => browse(films, { ...NO_FILTERS, genres: [genre] }, 18, order), [films, genre, order])
   const show = (g: string, o: 'best' | 'hidden') => { setGenre(g); setOrder(o); row.current?.scrollTo({ left: 0 }) }
   const slide = (way: 1 | -1) => row.current?.scrollBy({ left: way * row.current.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   return (

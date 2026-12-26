@@ -26,7 +26,7 @@ export function posterFor(id: number) {
   return posters.get(id)!
 }
 
-const KEYS = { genre: 'genre', from: 'from', to: 'to', maxRuntime: 'length', minRating: 'rating', language: 'lang' } as const
+const KEYS = { from: 'from', to: 'to', maxRuntime: 'length', minRating: 'rating' } as const
 
 /** The address holds the films and filters, so any result can be shared or bookmarked. */
 export function toHash(films: Film[], liked: number[], ask: string, filters: Filters) {
@@ -35,6 +35,8 @@ export function toHash(films: Film[], liked: number[], ask: string, filters: Fil
     const v = filters[k as keyof typeof KEYS]
     if (v !== NO_FILTERS[k as keyof typeof KEYS]) p.set(name, String(v))
   }
+  if (filters.genres.length) p.set('genre', filters.genres.join(','))
+  if (filters.languages.length) p.set('lang', filters.languages.join(','))
   if (filters.skipSeries) p.set('series', 'skip')
   return `#${p}`
 }
@@ -42,13 +44,14 @@ export function toHash(films: Film[], liked: number[], ask: string, filters: Fil
 export function fromHash(films: Film[], hash: string): { liked: number[]; ask: string; filters: Filters } {
   const p = new URLSearchParams(hash.slice(1))
   const num = (name: string, fallback: number) => { const v = Number(p.get(name)); return p.has(name) && Number.isFinite(v) ? v : fallback }
+  const names = (name: string) => [...new Set((p.get(name) ?? '').split(',').filter(Boolean))].slice(0, 30)
   const liked = (p.get('m') ?? '').split('.').map(id => films.findIndex(f => f.i === Number(id))).filter(k => k >= 0)
   return {
     liked: [...new Set(liked)].slice(0, 3),
     ask: (p.get('q') ?? '').slice(0, 200),
     filters: {
-      genre: p.get('genre') ?? '', from: num('from', 0), to: num('to', 9999), maxRuntime: num('length', 0),
-      minRating: num('rating', 0), language: p.get('lang') ?? '', skipSeries: p.get('series') === 'skip',
+      genres: names('genre'), from: num('from', 0), to: num('to', 9999), maxRuntime: num('length', 0),
+      minRating: num('rating', 0), languages: names('lang'), skipSeries: p.get('series') === 'skip',
     },
   }
 }

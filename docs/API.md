@@ -26,11 +26,11 @@ There are two ways to run it, and they give the same answers:
 
 | Parameter | Meaning |
 |---|---|
-| `genre` | such as `Comedy` |
+| `genre` | such as `Comedy`, or `Comedy,Horror` for films with either |
 | `from`, `to` | release years |
 | `max_runtime` | minutes |
 | `min_rating` | TMDB rating, 0 to 10 |
-| `language` | original language code, such as `fr` |
+| `language` | original language code, such as `fr`, or `fr,ja` for either |
 | `skip_series=1` | leave out films from the same series (not used by `browse`) |
 | `limit` | 1 to 25 |
 

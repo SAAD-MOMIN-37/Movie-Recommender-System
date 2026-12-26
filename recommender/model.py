@@ -49,12 +49,13 @@ class Film:
 
 @dataclass(frozen=True)
 class Filters:
-    genre: str = ""
+    """A film fits if it has any of the genres and any of the languages. Empty means all."""
+    genres: tuple[str, ...] = ()
     year_from: int = 0
     year_to: int = 9999
     max_runtime: int = 0
     min_rating: float = 0
-    language: str = ""
+    languages: tuple[str, ...] = ()
     skip_series: bool = False
 
 
@@ -132,11 +133,11 @@ class Recommender:
         film = self.films[k]
         year = int(film.year or 0)
         return (
-            (not f.genre or f.genre in self.all_genres[k])
+            (not f.genres or not self.all_genres[k].isdisjoint(f.genres))
             and ((f.year_from == 0 and f.year_to == 9999) or f.year_from <= year <= f.year_to)
             and (not f.max_runtime or (film.runtime is not None and film.runtime <= f.max_runtime))
             and (not f.min_rating or (film.rating is not None and film.rating >= f.min_rating))
-            and (not f.language or film.language == f.language)
+            and (not f.languages or film.language in f.languages)
             and not (f.skip_series and film.series in liked_series)
         )
 
@@ -183,7 +184,7 @@ class Recommender:
             row = self.matrix.indices[self.matrix.indptr[j]:self.matrix.indptr[j + 1]]
             return (
                 j not in liked and has.issuperset(a.genres) and not has.intersection(a.not_genres)
-                and self._passes(j, Filters("", a.year_from, a.year_to, a.max_runtime, a.min_rating, a.language), set())
+                and self._passes(j, Filters((), a.year_from, a.year_to, a.max_runtime, a.min_rating, (a.language,) if a.language else ()), set())
                 and self._passes(j, filters, series)
                 and all(any(t in row for t in person) for person in a.people)
             )

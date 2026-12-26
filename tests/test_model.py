@@ -48,13 +48,21 @@ def test_mixing_two_films_needs_both(rec):
 
 def test_filters(rec):
     k = find(rec, "Toy Story")
-    f = Filters(genre="Comedy", year_from=2000, year_to=2009, max_runtime=100, min_rating=6, skip_series=True)
+    f = Filters(genres=("Comedy",), year_from=2000, year_to=2009, max_runtime=100, min_rating=6, skip_series=True)
     picks = rec.recommend(k, 10, f)
     assert len(picks) == 10
     for p in picks:
         film = rec.films[p.index]
         assert "Comedy" in rec.all_genres[p.index] and 2000 <= int(film.year) <= 2009
         assert film.runtime <= 100 and film.rating >= 6 and film.series != "toy story"
+
+
+def test_several_genres_and_languages_mean_any_of_them(rec):
+    k = find(rec, "Toy Story")
+    picks = rec.recommend(k, 40, Filters(genres=("Horror", "Western"), languages=("en", "ja")))
+    got = [rec.all_genres[p.index] & {"Horror", "Western"} for p in picks]
+    assert all(got) and {"Horror"} in got and {"Western"} in got
+    assert all(rec.films[p.index].language in ("en", "ja") for p in picks)
 
 
 def test_search(rec):
@@ -107,5 +115,5 @@ def test_describe_is_honest_about_what_it_missed(rec):
 def test_compare_and_browse(rec):
     p = rec.compare(find(rec, "The Dark Knight"), find(rec, "The Prestige"))
     assert p.shared["director"] == ["Christopher Nolan"]
-    hidden = rec.browse(Filters(genre="Comedy"), 10, "hidden")
+    hidden = rec.browse(Filters(genres=("Comedy",)), 10, "hidden")
     assert len(hidden) == 10 and all(rec.films[k].rating >= 7 and rec.films[k].votes <= 300 for k in hidden)
