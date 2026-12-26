@@ -3,9 +3,12 @@
 // Only ids from the bundled catalogue are accepted, so this cannot be used as an open proxy,
 // and real answers are cached at the edge for 30 days. A refused key or a used-up limit is not an answer:
 // it is logged and tried again after five minutes.
+import { allowance, callerOf, createLimit, refused } from '../../src/lib/limit'
 import titles from './titles.json'
 
-interface Env { OMDB_API_KEY?: string }
+interface Env { OMDB_API_KEY?: string; RATE_LIMIT?: string }
+
+const limit = createLimit()
 const TITLES = titles as unknown as Record<string, [string, string]>
 const json = (body: unknown, maxAge = 2592000) =>
   new Response(JSON.stringify(body), {
@@ -21,6 +24,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, waitUntil
   const key = new Request(`https://poster-cache.internal/v2/${id}`)
   const hit = await cache.match(key)
   if (hit) return hit
+  // Only lookups that would reach OMDb count, so that one caller cannot use up its daily allowance.
+  const wait = limit(callerOf(request.headers.get('cf-connecting-ip')), allowance(env.RATE_LIMIT))
+  if (wait) return refused(wait)
 
   const [title, year] = TITLES[id]
   const q = new URLSearchParams({ t: title, apikey: env.OMDB_API_KEY })

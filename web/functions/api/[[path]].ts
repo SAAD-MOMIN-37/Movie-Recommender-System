@@ -1,8 +1,11 @@
 // Cloudflare Pages Function: every /api address except /api/poster, answered at the edge from the site's own data files.
 import { answer, type Source } from '../../src/lib/api'
 import { createEngine, type Film, type ModelInfo } from '../../src/lib/engine'
+import { allowance, callerOf, createLimit, refused } from '../../src/lib/limit'
 
-interface Env { ASSETS: Fetcher }
+interface Env { ASSETS: Fetcher; RATE_LIMIT?: string }
+
+const limit = createLimit()
 
 let source: Promise<Source> | undefined // kept while this worker stays warm
 
@@ -30,6 +33,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, waitUntil
   const url = new URL(request.url)
   const hit = await caches.default.match(request)
   if (hit) return hit
+  // Only answers that have to be worked out count towards the limit.
+  const wait = limit(callerOf(request.headers.get('cf-connecting-ip')), allowance(env.RATE_LIMIT))
+  if (wait) return refused(wait)
   try {
     source ??= open(env, url.origin)
     const { status, body } = await answer(await source, url)
