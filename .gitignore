@@ -1,7 +1,25 @@
-@"
 .agent/
 .vscode/
 __pycache__/
 *.pyc
 .env
-"@ | Out-File -Encoding utf8 .gitignore
+.venv/
+venv/
+.pytest_cache/
+
+# Local tooling (editor, assistant and browser-automation settings stay on the machine)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.cursor/
+.cursorrules
+.windsurf/
+.aider*
+.codex/
+.gemini/
+.mcp.json
+.playwright-mcp/
+.repowise/
+.superpowers/
+.github/copilot-instructions.md
