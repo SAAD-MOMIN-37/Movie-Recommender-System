@@ -1,7 +1,17 @@
-export interface Film { i: number; t: string; y: string; g: string[]; v: number | null; rt: number | null; r: [number, number][] }
+import { createEngine, NO_FILTERS, type Film, type Filters, type ModelInfo } from './engine.ts'
 
-export const loadCatalog = () => fetch('/data/catalog.json').then(r => r.json() as Promise<Film[]>)
-export const loadOverviews = () => fetch('/data/overviews.json').then(r => r.json() as Promise<Record<string, string>>)
+const get = async (name: string) => {
+  const r = await fetch(`/data/${name}`)
+  if (!r.ok) throw new Error(`${name}: ${r.status}`)
+  return r
+}
+
+export const loadCatalog = () => get('catalog.json').then(r => r.json() as Promise<Film[]>)
+export const loadOverviews = () => get('overviews.json').then(r => r.json() as Promise<Record<string, string>>)
+export async function loadEngine(films: Film[]) {
+  const [info, bin] = await Promise.all([get('model.json').then(r => r.json() as Promise<ModelInfo>), get('model.bin').then(r => r.arrayBuffer())])
+  return createEngine(films, info, bin)
+}
 
 const posters = new Map<number, Promise<string | null>>()
 /** Poster URL from the edge function, which holds the OMDb key. Null when there is none. */
@@ -12,14 +22,29 @@ export function posterFor(id: number) {
   return posters.get(id)!
 }
 
-/** Exact title first, then titles starting with the query, then titles containing it. */
-export function search(films: Film[], q: string, limit = 8) {
-  const s = q.trim().toLowerCase()
-  if (!s) return []
-  const ranked: [number, number][] = []
-  films.forEach((f, k) => {
-    const t = f.t.toLowerCase()
-    if (t.includes(s)) ranked.push([t === s ? 0 : t.startsWith(s) ? 1 : 2, k])
-  })
-  return ranked.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(([, k]) => k)
+const KEYS = { genre: 'genre', from: 'from', to: 'to', maxRuntime: 'length', minRating: 'rating', language: 'lang' } as const
+
+/** The address holds the films and filters, so any result can be shared or bookmarked. */
+export function toHash(films: Film[], liked: number[], ask: string, filters: Filters) {
+  const p = new URLSearchParams(ask ? { q: ask } : { m: liked.map(k => films[k].i).join('.') })
+  for (const [k, name] of Object.entries(KEYS)) {
+    const v = filters[k as keyof typeof KEYS]
+    if (v !== NO_FILTERS[k as keyof typeof KEYS]) p.set(name, String(v))
+  }
+  if (filters.skipSeries) p.set('series', 'skip')
+  return `#${p}`
+}
+
+export function fromHash(films: Film[], hash: string): { liked: number[]; ask: string; filters: Filters } {
+  const p = new URLSearchParams(hash.slice(1))
+  const num = (name: string, fallback: number) => { const v = Number(p.get(name)); return p.has(name) && Number.isFinite(v) ? v : fallback }
+  const liked = (p.get('m') ?? '').split('.').map(id => films.findIndex(f => f.i === Number(id))).filter(k => k >= 0)
+  return {
+    liked: [...new Set(liked)].slice(0, 3),
+    ask: (p.get('q') ?? '').slice(0, 200),
+    filters: {
+      genre: p.get('genre') ?? '', from: num('from', 0), to: num('to', 9999), maxRuntime: num('length', 0),
+      minRating: num('rating', 0), language: p.get('lang') ?? '', skipSeries: p.get('series') === 'skip',
+    },
+  }
 }

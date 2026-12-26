@@ -1,0 +1,23 @@
+{
+  "genres": {
+    "comedy": "Comedy", "comedies": "Comedy", "funny": "Comedy", "hilarious": "Comedy", "humor": "Comedy", "humour": "Comedy", "laugh": "Comedy", "feel good": "Comedy",
+    "horror": "Horror", "scary": "Horror", "creepy": "Horror", "terrifying": "Horror",
+    "sci fi": "Science Fiction", "scifi": "Science Fiction", "science fiction": "Science Fiction",
+    "romance": "Romance", "romantic": "Romance", "love story": "Romance", "love stories": "Romance",
+    "animated": "Animation", "animation": "Animation", "cartoon": "Animation", "cartoons": "Animation", "anime": "Animation",
+    "action": "Action", "thriller": "Thriller", "thrillers": "Thriller", "suspense": "Thriller", "suspenseful": "Thriller", "tense": "Thriller",
+    "crime": "Crime", "war film": "War", "war movie": "War", "western": "Western", "westerns": "Western",
+    "musical": "Music", "musicals": "Music", "documentary": "Documentary", "documentaries": "Documentary",
+    "family": "Family", "kids": "Family", "children": "Family", "fantasy": "Fantasy", "mystery": "Mystery", "whodunit": "Mystery",
+    "historical": "History", "history": "History", "drama": "Drama", "dramas": "Drama", "adventure": "Adventure"
+  },
+  "languages": {
+    "french": "fr", "spanish": "es", "german": "de", "italian": "it", "japanese": "ja", "anime": "ja", "korean": "ko", "hindi": "hi", "bollywood": "hi",
+    "chinese": "zh", "mandarin": "zh", "cantonese": "cn", "russian": "ru", "portuguese": "pt", "danish": "da", "swedish": "sv", "dutch": "nl", "persian": "fa", "english": "en"
+  },
+  "short": ["short", "quick"],
+  "good": ["best", "good", "great", "acclaimed", "top rated", "highly rated", "well rated"],
+  "negate": ["no", "not", "without", "isn't", "less"],
+  "between": ["too", "very", "so", "a", "any", "really"],
+  "ignore": ["a", "an", "and", "the", "of", "in", "on", "at", "to", "for", "from", "by", "with", "without", "but", "or", "that", "which", "who", "is", "are", "it", "its", "it's", "i", "i'm", "me", "my", "we", "want", "watch", "see", "find", "show", "give", "looking", "something", "some", "any", "film", "films", "movie", "movies", "flick", "about", "set", "where", "when", "like", "similar", "starring", "directed", "featuring", "feel", "mood", "tonight", "please", "very", "really", "too", "so", "not", "no", "less", "more", "under", "over", "than", "before", "after", "since", "during", "minutes", "minute", "min", "mins", "hour", "hours", "long", "one", "made", "be", "can", "you", "their", "his", "her", "has", "have", "there", "this", "just", "bit", "story", "stories", "tale", "based", "true"]
+}
